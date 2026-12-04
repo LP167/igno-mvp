@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IGNO — Enter, prepared. | 대학과 취준생을 위한 AI 가상 모의근무 플랫폼</title>
+  <meta
+    name="description"
+    content="경력이 없어 멈춰 있던 신입의 첫 출근을 입사 전에 미리 경험합니다. 데이터 정제부터 AI 팀장의 돌발 지시, 과정 로그 기반 IGNIUM 인증서까지 IGNO가 함께합니다."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,700;0,6..96,900;1,6..96,400;1,6..96,900&family=DM+Sans:wght@400;500;600&family=Noto+Sans+KR:wght@400;500&family=Noto+Serif+KR:wght@400;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Shared IGNO Symbol Geometry (260x260 grid, 48.7deg 3-step staircase into circular portal) -->
+  <svg aria-hidden="true" width="0" height="0" style="position: absolute; overflow: hidden;">
+    <defs>
+      <mask id="igno-portal-mask" maskUnits="userSpaceOnUse">
+        <rect x="0" y="0" width="260" height="260" fill="white" />
+        <path
+          d="M12.5 196L45.5 186V158.5L78.5 148.5V121L111.5 111V83.5L191.5 59.3V185.4L105.5 211.5L72.5 221.5Z"
+          fill="black"
+        />
+      </mask>
+      <clipPath id="igno-stair-clip">
+        <path
+          d="M12.5 196L45.5 186V158.5L78.5 148.5V121L111.5 111V83.5L191.5 59.3V185.4L105.5 211.5L72.5 221.5Z"
+        />
+      </clipPath>
+      <symbol id="igno-symbol" viewBox="8 22 244 216">
+        <g transform="translate(0 12)">
+          <g mask="url(#igno-portal-mask)">
+            <circle cx="178" cy="84.3" r="70.5" fill="none" stroke="currentColor" stroke-width="2.4" />
+            <circle cx="178" cy="84.3" r="57.8" fill="currentColor" />
+          </g>
+          <g clip-path="url(#igno-stair-clip)">
+            <polygon points="45.5,186 45.5,158.5 105.5,184 105.5,211.5" fill="currentColor" />
+            <polygon points="78.5,148.5 78.5,121 138.5,146.5 138.5,174" fill="currentColor" />
+            <polygon points="111.5,111 111.5,83.5 171.5,109 171.5,136.5" fill="currentColor" />
+            <path
+              d="M105.5 184L138.5 174M138.5 146.5L171.5 136.5M171.5 109L191.5 103"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+            />
+            <path
+              d="M12.5 196L45.5 186V158.5L78.5 148.5V121L111.5 111V83.5L191.5 59.3V185.4L105.5 211.5L72.5 221.5Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="4.8"
+              stroke-linejoin="miter"
+              stroke-miterlimit="10"
+            />
+          </g>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Top-Center Floating IGNO Symbol Pill -->
+  <a href="#top" class="symbol-pill" aria-label="IGNO 맨 위로 이동">
+    <svg viewBox="8 22 244 216" aria-hidden="true"><use href="#igno-symbol" /></svg>
+  </a>
+
+  <!-- Right-Edge Floating Editorial Rail -->
+  <div class="side-controls" aria-label="페이지 탐색 및 사운드 제어">
+    <button type="button" class="menu-pill" id="menuOpenBtn" aria-label="전체 목차 열기" aria-expanded="false">
+      <span>M</span>
+      <span>E</span>
+      <span>N</span>
+      <span>U</span>
+    </button>
+    <button type="button" class="sound-toggle" id="soundToggleBtn" aria-label="에디토리얼 사운드 켜기/끄기" aria-pressed="false" title="오피스 앰비언트 사운드">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <div class="scroll-meter" aria-hidden="true">
+      <div class="scroll-meter-fill" id="scrollMeterFill"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Slide-Down Menu Overlay -->
+  <div class="menu-overlay is-dark" id="menuOverlay" aria-hidden="true">
+    <div class="menu-top">
+      <span>IGNO INDEX / 2026</span>
+      <button type="button" class="menu-close" id="menuCloseBtn">CLOSE ×</button>
+    </div>
+
+    <nav class="menu-nav" aria-label="전체 섹션 목차">
+      <a href="#top" class="menu-link">
+        <span class="menu-link-main"><span class="menu-link-num">00</span><span class="menu-link-title">Enter, prepared.</span></span>
+        <span class="menu-link-sub">INTRO</span>
+      </a>
+      <a href="#manifesto" class="menu-link">
+        <span class="menu-link-main"><span class="menu-link-num">01</span><span class="menu-link-title">Manifesto</span></span>
+        <span class="menu-link-sub">왜 IGNO를 만들었는가</span>
+      </a>
+      <a href="#problem" class="menu-link">
+        <span class="menu-link-main"><span class="menu-link-num">02</span><span class="menu-link-title">The Paradox</span></span>
+        <span class="menu-link-sub">문제와 실증 근거 r = 0.54</span>
+      </a>
+      <a href="#demo" class="menu-link">
+        <span class="menu-link-main"><span class="menu-link-num">03</span><span class="menu-link-title">Live Workstation</span></span>
+        <span class="menu-link-sub">A전자 5단계 모의근무 체험</span>
+      </a>
+      <a href="#principles" class="menu-link">
+        <span class="menu-link-main"><span class="menu-link-num">04</span><span class="menu-link-title">Process over Output</span></span>
+        <span class="menu-link-sub">AI 과정 로그 평가</span>
+      </a>
+      <a href="#adoption" class="menu-link">
+        <span class="menu-link-main"><span class="menu-link-num">05</span><span class="menu-link-title">Universities &amp; Roadmap</span></span>
+        <span class="menu-link-sub">도입 요금제와 파일럿 계획</span>
+      </a>
+      <a href="#contact" class="menu-link">
+        <span class="menu-link-main"><span class="menu-link-num">06</span><span class="menu-link-title">Pilot Inquiry</span></span>
+        <span class="menu-link-sub">무료 파일럿 시작하기</span>
+      </a>
+    </nav>
+
+    <div class="menu-foot">
+      <span>TEAM IGNITE · 성결대학교 산업경영공학과</span>
+      <span>IGNITE × INNOVATION · ONE STEP CLOSER TO REAL WORK</span>
+    </div>
+  </div>
+
+  <!-- Manifesto Interactive Story Modal -->
+  <div class="video-modal is-dark" id="storyModal" role="dialog" aria-modal="true" aria-labelledby="filmQuoteTitle" aria-hidden="true">
+    <div class="film-frame">
+      <div class="film-top">
+        <span id="filmStepMeta">STORY REEL · 01 / 04</span>
+        <button type="button" class="menu-close" id="storyCloseBtn">CLOSE ×</button>
+      </div>
+      <div class="film-stage">
+        <h2 class="film-quote" id="filmQuoteTitle">
+          새벽 두 시, <em>빈 자소서 커서</em> 앞에서 멈춰 본 적이 있나요.
+        </h2>
+        <p class="film-caption" id="filmCaptionText">
+          신입 채용 공고마다 '실무 경험자 우대'가 붙는 현실에서, 첫 경력은 어디서 쌓아야 할까요.
+          IGNO는 그 막막한 질문 앞에서 출발했습니다.
+        </p>
+      </div>
+      <div class="film-controls">
+        <div class="film-progress-bars" id="filmBars" aria-hidden="true">
+          <span class="film-bar is-active"></span>
+          <span class="film-bar"></span>
+          <span class="film-bar"></span>
+          <span class="film-bar"></span>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button type="button" class="btn btn-outline-light btn-sm" id="filmPrevBtn">← 이전 장면</button>
+          <button type="button" class="btn btn-invert btn-sm" id="filmNextBtn">다음 장면 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- ====================================================================
+         SECTION 0: 3D PARALLAX EDITORIAL HERO (#top)
+         ==================================================================== -->
+    <section class="hero" id="top">
+      <!-- Drifting Workplace Artifacts Cloud -->
+      <div class="cloud" id="heroCloud" aria-hidden="true">
+        <div class="cloud-card depth-1" style="top: 12%; left: 7%; --dur: 8.5s; --delay: -1s;">
+          <div class="cloud-card-inner">
+            <span class="cloud-card-meta">09:02 · URGENT MAIL</span>
+            <span class="cloud-card-title">김성민 팀장</span>
+            <span class="cloud-card-sub">A라인 센서 전압 이상 원인 분석 요청 · 20분 회신</span>
+          </div>
+        </div>
+
+        <div class="cloud-card is-dark-card depth--1 hide-mobile" style="top: 14%; right: 10%; --dur: 10s; --delay: -3s;">
+          <div class="cloud-card-inner">
+            <span class="cloud-card-meta">EMPIRICAL VALIDITY</span>
+            <span class="cloud-card-title">r = 0.54</span>
+            <span class="cloud-card-sub">작업 샘플 평가의 직무 성과 예측력 · 학력 대비 5.4배</span>
+          </div>
+        </div>
+
+        <div class="cloud-card depth--2 hide-mobile" style="top: 52%; left: 4%; --dur: 11s; --delay: -4s;">
+          <div class="cloud-card-inner">
+            <span class="cloud-card-meta">DIRTY DATASET</span>
+            <span class="cloud-card-title">999.40 V</span>
+            <span class="cloud-card-sub">LOG-1044 전압 스파이크 탐지 · 결측치 5.01V 보간</span>
+          </div>
+        </div>
+
+        <div class="cloud-card depth-1" style="bottom: 13%; left: 12%; --dur: 9.2s; --delay: -2s;">
+          <div class="cloud-card-inner">
+            <span class="cloud-card-meta">PROCESS LOG · 09:24</span>
+            <span class="cloud-card-title">95% → 97%</span>
+            <span class="cloud-card-sub">돌발 기준 상향 대응 · 2교대 영점 보정 완료</span>
+          </div>
+        </div>
+
+        <div class="cloud-card is-dark-card depth-1" style="bottom: 22%; right: 13%; --dur: 9.8s; --delay: -1.5s;">
+          <div class="cloud-card-inner">
+            <span class="cloud-card-meta">IGNIUM CERTIFICATE</span>
+            <span class="cloud-card-title">수율 97.6%</span>
+            <span class="cloud-card-sub">결과가 아닌 일한 순서와 복구 과정을 증명합니다</span>
+          </div>
+        </div>
+
+        <div class="cloud-card depth--2 hide-mobile" style="top: 48%; right: 6%; --dur: 10.6s; --delay: -5s;">
+          <div class="cloud-card-inner">
+            <span class="cloud-card-meta">PILOT · B2G MODEL</span>
+            <span class="cloud-card-title">학생 무료</span>
+            <span class="cloud-card-sub">대학 연간 계약 1건으로 수백 명에게 현장을 엽니다</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Editorial Spotlight -->
+      <div class="hero-copy">
+        <span class="hero-eyebrow">IGNO · AI VIRTUAL WORKPLACE · TEAM IGNITE</span>
+        <h1 class="hero-title"><em>Enter</em>, prepared.</h1>
+        <p class="hero-kor-sub">
+          경력이 없어 멈춰 서 있던 첫 출근,<br />
+          이제 입사 전에 미리 건너가 봅니다.
+        </p>
+        <p class="hero-lead">
+          자소서 첫 줄을 채우지 못해 새벽 두 시까지 커서만 바라보던 취준생도,
+          수백 명 학생에게 실습처를 구해주지 못해 고민하던 대학 취업지원처 담당자도
+          IGNO에서는 실제 현장의 20분을 먼저 열어볼 수 있습니다.
+        </p>
+        <a href="#manifesto" class="enter-button" id="enterHeroBtn">출근하기 ↘</a>
+      </div>
+
+      <span class="hero-edge hero-edge-left">IGNO ISSUE / 2026</span>
+      <span class="hero-edge hero-edge-right">SCROLL TO DISCOVER</span>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 01: MANIFESTO (#manifesto — Ivory #FDFBF7)
+         ==================================================================== -->
+    <section class="manifesto" id="manifesto">
+      <div class="section-label reveal">
+        <span class="section-label-left">
+          <span class="idx">01</span>
+          <span>MANIFESTO</span>
+        </span>
+        <span>WHY WE BUILT IGNO</span>
+      </div>
+
+      <div class="manifesto-top reveal">
+        <p class="manifesto-verse">
+          Before the first day.<br />
+          Beyond the resume.
+        </p>
+        <button type="button" class="play-button" id="openStoryModalBtn">
+          <span class="play-circle" aria-hidden="true">▶</span>
+          <span>STORY REEL (04 SCENES)</span>
+        </button>
+      </div>
+
+      <h2 class="manifesto-title reveal">
+        우리는 <em>경력 없는 신입</em>에게
+        <span class="inline-pill-badge" aria-hidden="true">
+          <svg viewBox="8 22 244 216"><use href="#igno-symbol" /></svg>
+          <span>DAY 01</span>
+        </span>
+        진짜 <em>첫 출근</em>을 건넵니다.
+      </h2>
+
+      <div class="role-line reveal">
+        <span>ON DAY ONE, YOU FACE</span>
+        <button type="button" class="role-window" id="roleWindow" aria-label="실무 단계 전환하기" title="클릭해 다음 키워드 보기">
+          <span class="role-track" id="roleTrack">
+            <span>DATA</span>
+            <span>CRISIS</span>
+            <span>REPORT</span>
+            <span>IGNIUM</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="manifesto-note reveal">
+        <p class="manifesto-pull">
+          “경력 같은 신입을 뽑는다는데, 그 첫 경력은 대체 어디서 쌓으라는 걸까요?”
+        </p>
+        <div class="manifesto-prose">
+          <p>
+            대학교 4학년 가을, 채용 공고 창을 열면 닮은꼴 문장이 화면을 채웁니다. ‘신입 모집, 단 유관 실무 경험자 우대.’
+            인턴 자리는 한 학기에 손에 꼽을 만큼 좁고, 겨우 서류를 넘어 면접장에 앉아도 면접관은 어김없이 묻습니다.
+            “실제 현장에서 부딪혀 본 문제를 어떻게 풀어내셨나요?” 그 질문 앞에서 많은 20대 취준생이 말끝을 흐립니다.
+          </p>
+          <p>
+            팀 IGNITE가 IGNO(Ignite × Innovation)를 설계한 이유도 바로 그 막막한 공백 때문입니다.
+            자격증 이름과 강의 수료증으로 이력서의 빈칸을 채우는 대신, 학생이 가상 회사에 출근해
+            20분 동안 깨진 센서 데이터를 뜯어고치고 팀장의 돌발 지시를 받아내도록 판을 깔았습니다.
+            아직 각이 잡히지 않은 신입의 첫걸음이 흔들리지 않도록, 일의 세계로 오르는 계단을 입사 전으로 옮겨 놓았습니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 02: THE PARADOX & EMPIRICAL PROOF (#problem — Sand #F3EFE7)
+         ==================================================================== -->
+    <section class="paradox" id="problem">
+      <div class="section-label reveal">
+        <span class="section-label-left">
+          <span class="idx">02</span>
+          <span>THE PARADOX &amp; PROOF</span>
+        </span>
+        <span>STUDENT · UNIVERSITY · ENTERPRISE</span>
+      </div>
+
+      <div class="about-intro reveal">
+        <p class="about-kicker">
+          THE EXPERIENCE GAP<br />
+          WHY EVERYONE PAYS
+        </p>
+        <h2 class="about-title">
+          일을 시켜보지 않고 사람을 뽑는 구조가,<br />
+          <em>학생과 대학과 기업</em> 모두에게 값비싼 청구서를 보냅니다.
+        </h2>
+      </div>
+
+      <div class="capabilities reveal">
+        <article class="cap-cell">
+          <span class="cap-kicker">01 / 20대 취업준비생</span>
+          <h3 class="cap-heading">자소서 첫 줄 앞에서 멈추는 손</h3>
+          <p class="cap-body">
+            학점과 어학 점수는 성실하게 쌓았는데, 정작 자기소개서 직무 역량 칸을 열면 쓸 말이 없습니다.
+            인턴 기회는 소수에게 몰려 있고, 전공 수업에서 다룬 매끈한 예제 파일은 현업의 어지러운 데이터와 거리가 멉니다.
+            결국 취준생은 내가 이 직무와 맞는지 확인해 보지도 못한 채 수십 곳에 지원서를 냅니다.
+          </p>
+        </article>
+
+        <article class="cap-cell">
+          <span class="cap-kicker">02 / 대학 취업지원처</span>
+          <h3 class="cap-heading">특강만으로는 채워지지 않는 실무 감각</h3>
+          <p class="cap-body">
+            취업 성과는 곧 대학과 학과의 평가 지표로 돌아옵니다.
+            하지만 취업지원처 담당자가 매 학기 수백 명 분량의 현장 실습처를 일일이 섭외하기는 어렵습니다.
+            이력서 첨삭과 특강 횟수를 아무리 늘려도, 학생이 직접 업무 책상에 앉아보지 않으면 면접장에서 살아 있는 근거를 꺼내기 힘듭니다.
+          </p>
+        </article>
+
+        <article class="cap-cell">
+          <span class="cap-kicker">03 / 채용 현장 실무자</span>
+          <h3 class="cap-heading">‘뽑아봐야 안다’는 비싼 시행착오</h3>
+          <p class="cap-body">
+            잘 다듬은 자기소개서와 30분짜리 면접만으로 지원자가 실제 업무를 어떻게 풀어낼지 가늠하기는 쉽지 않습니다.
+            입사 후 실무 적응이 늦어지면 기업은 신입사원 재교육 비용과 조기 퇴사로 인한 채용 실패 비용을 고스란히 감당합니다.
+            검증 없는 채용은 이제 기업에도 부담이 큰 선택입니다.
+          </p>
+        </article>
+      </div>
+
+      <!-- Interactive Schmidt & Hunter Validity Strip -->
+      <div class="evidence-band reveal">
+        <div class="evidence-copy">
+          <span class="overline" style="color: var(--muted);">EMPIRICAL EVIDENCE · CLICK TO COMPARE</span>
+          <h3 style="font-family: var(--serif); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.25; font-weight: 700; word-break: keep-all;">
+            가장 정확한 평가는,<br />일을 직접 시켜보는 것입니다.
+          </h3>
+          <p style="font-size: 14px; line-height: 1.82; color: var(--graphite); word-break: keep-all;">
+            Schmidt와 Hunter가 85년 치 인사선발 연구를 종합한 메타분석(1998, <em>Psychological Bulletin</em>)은
+            분명한 숫자를 남겼습니다. 실제 업무 과제를 수행하게 하는 작업 샘플 평가는
+            직무 성과 예측 타당도 0.54를 기록해, 학력 지표(0.10)보다 5.4배 높은 예측력을 보였습니다.
+          </p>
+          <div class="evidence-callout" id="evidenceCallout">
+            <strong>작업 샘플 평가 (r = 0.54)</strong> — 실제 업무와 똑같은 데이터와 제약 조건을 건네고 처리 과정을 볼 때,
+            입사 후 직무 성과를 가장 정확하게 예측합니다. IGNO의 5단계 모의근무가 서 있는 과학적 토대입니다.
+          </div>
+        </div>
+
+        <div class="validity-bars" id="validityBars" role="group" aria-label="선발 도구별 직무 성과 예측 타당도 비교">
+          <button type="button" class="v-row is-selected" data-v-idx="0">
+            <span class="v-name">작업 샘플 평가</span>
+            <span class="v-track"><span class="v-fill" style="--w: 94%"></span></span>
+            <span class="v-score">0.54</span>
+          </button>
+          <button type="button" class="v-row" data-v-idx="1">
+            <span class="v-name">구조화 면접</span>
+            <span class="v-track"><span class="v-fill" style="--w: 88%"></span></span>
+            <span class="v-score">0.51</span>
+          </button>
+          <button type="button" class="v-row" data-v-idx="2">
+            <span class="v-name">비구조화 면접</span>
+            <span class="v-track"><span class="v-fill" style="--w: 66%"></span></span>
+            <span class="v-score">0.38</span>
+          </button>
+          <button type="button" class="v-row" data-v-idx="3">
+            <span class="v-name">교육 연수 (학력)</span>
+            <span class="v-track"><span class="v-fill" style="--w: 18%"></span></span>
+            <span class="v-score">0.10</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 03: LIVE WORKSTATION CAROUSEL (#demo — Dark #141414)
+         ==================================================================== -->
+    <section class="workstation-section is-dark" id="demo">
+      <div class="section-label light reveal">
+        <span class="section-label-left">
+          <span class="idx">03</span>
+          <span>LIVE WORKSTATION · QUALITY TRACK</span>
+        </span>
+        <span>A전자 그룹웨어 · 5 STEPS</span>
+      </div>
+
+      <div class="carousel-head reveal">
+        <h2 class="carousel-title">A day at <em>A-Electronics.</em></h2>
+        <div class="carousel-controls">
+          <span class="carousel-counter" id="wsCounter">01 / 05</span>
+          <button type="button" class="circle-nav" id="wsPrevBtn" aria-label="이전 업무 단계">←</button>
+          <button type="button" class="circle-nav" id="wsNextBtn" aria-label="다음 업무 단계">→</button>
+        </div>
+      </div>
+
+      <div class="workstation-grid reveal">
+        <!-- Left 62%: Live Playable Simulation Stage -->
+        <div class="ws-stage">
+          <div class="ws-topbar">
+            <div class="ws-topbar-left">
+              <span class="lockup lockup--reverse lockup--sm" aria-hidden="true">
+                <span class="lockup-mark">
+                  <svg viewBox="8 22 244 216"><use href="#igno-symbol" /></svg>
+                </span>
+                <span class="lockup-word">IGNO</span>
+              </span>
+              <span class="ws-env-label">A전자 품질팀 · 홍길동 사원</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span class="chip chip--pending" id="wsStatusChip">검토 대기</span>
+              <span class="ws-timer" id="wsTimer">남은 시간 19:48</span>
+            </div>
+          </div>
+
+          <!-- STEP 01: Urgent Email -->
+          <div class="ws-panel is-active" id="wsPanel1">
+            <div class="paper-sheet">
+              <div class="paper-sheet-head">
+                <div>
+                  <h3 class="paper-sheet-title">[긴급] A라인 센서 전압 이상 원인 분석 요청</h3>
+                  <p class="paper-sheet-meta">김성민 팀장 &lt;quality.lead@acorp.co.kr&gt; · 오전 9:02 수신</p>
+                </div>
+                <span class="chip chip--revise">제한시간 20분</span>
+              </div>
+
+              <div class="paper-sheet-body">
+                <p>홍길동 사원님, 출근하자마자 급한 건부터 맡겨 미안합니다.</p>
+                <br />
+                <p>
+                  오늘 새벽 A라인 센서 전압 로그에서 수율이 크게 출렁였습니다.
+                  첨부한 원본 CSV에서 <strong>결측치와 이상치를 찾아 정제</strong>하고,
+                  원인을 짚은 보고서를 결재 올려주세요. 현재 라인 목표 수율 기준은 <strong>95.0%</strong>입니다.
+                </p>
+                <br />
+                <p>20분 안에 초안 회신 부탁합니다.</p>
+              </div>
+
+              <div class="paper-attach">
+                <div>
+                  <strong style="display: block; font-size: 13.5px; color: var(--charcoal);">A라인_센서로그.csv</strong>
+                  <span style="font-size: 12px; color: var(--stone);">12 KB · 1~2교대 전압 로그 원본 (오류 2건 포함)</span>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btnStartAnalysis">
+                  원본 데이터 열기 →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 02: Data Cleaning -->
+          <div class="ws-panel" id="wsPanel2">
+            <dl class="ws-kpi-row">
+              <div class="ws-kpi">
+                <dt>현재 목표 수율</dt>
+                <dd>95.0%</dd>
+              </div>
+              <div class="ws-kpi">
+                <dt>실시간 산출 수율</dt>
+                <dd id="cleanYieldVal">84.2%</dd>
+              </div>
+              <div class="ws-kpi">
+                <dt>남은 오류 건수</dt>
+                <dd id="cleanErrorCount">2건</dd>
+              </div>
+            </dl>
+
+            <div class="ws-table-wrap">
+              <table class="ws-table">
+                <thead>
+                  <tr>
+                    <th>로그 ID</th>
+                    <th>교대조</th>
+                    <th>센서 전압</th>
+                    <th>판정</th>
+                    <th>현장 조치</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>LOG-1041</td>
+                    <td>1교대</td>
+                    <td>5.02 V</td>
+                    <td><span class="chip chip--pass">정상</span></td>
+                    <td style="color: #fdfbf770;">유지</td>
+                  </tr>
+                  <tr id="rowNull" class="is-anomaly">
+                    <td>LOG-1042</td>
+                    <td>2교대</td>
+                    <td id="cellNullVal">NULL</td>
+                    <td id="cellNullStatus"><span class="chip chip--revise">결측치</span></td>
+                    <td>
+                      <button type="button" class="btn btn-outline-light btn-sm" id="btnFixNull">
+                        중앙값 5.01V 보간
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>LOG-1043</td>
+                    <td>2교대</td>
+                    <td>5.04 V</td>
+                    <td><span class="chip chip--pass">정상</span></td>
+                    <td style="color: #fdfbf770;">유지</td>
+                  </tr>
+                  <tr id="rowOutlier" class="is-anomaly">
+                    <td>LOG-1044</td>
+                    <td>2교대</td>
+                    <td id="cellOutlierVal">999.40 V</td>
+                    <td id="cellOutlierStatus"><span class="chip chip--revise">이상치</span></td>
+                    <td>
+                      <button type="button" class="btn btn-outline-light btn-sm" id="btnFixOutlier">
+                        전압 스파이크 제거
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>LOG-1045</td>
+                    <td>2교대</td>
+                    <td>5.19 V</td>
+                    <td><span class="chip chip--pending">미세 드리프트</span></td>
+                    <td style="color: #fdfbf770;">추적 관찰</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="ws-footer-bar">
+              <span style="font-size: 12.5px; color: #fdfbf799;" id="cleanHint">
+                결측치와 스파이크 2건을 모두 손보면 수율이 96.2%로 회복됩니다.
+              </span>
+              <button type="button" class="btn btn-invert btn-sm" id="btnToStep3" disabled>
+                1차 정제 확정 →
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 03: Unexpected AI Team Lead Twist -->
+          <div class="ws-panel" id="wsPanel3">
+            <div style="border: 1px solid #e6887a66; background: #e6887a12; border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <span class="chip chip--revise">오전 9:24 · AI 팀장 돌발 지시</span>
+                <span style="font-size: 11px; color: #fdfbf780;">긴급 품질회의 결과 반영</span>
+              </div>
+              <p style="font-size: 14.5px; line-height: 1.78; color: var(--ivory); word-break: keep-all;">
+                “홍길동 사원님, 방금 품질회의에서 고객사 출하 기준이 올라갔습니다.
+                목표 수율을 <strong>97.0%</strong>로 다시 잡아야 합니다.
+                아까 로그에 보이던 2교대 <strong>LOG-1045(5.19V) 미세 드리프트</strong>까지 어떻게 처리할지 판단해서 보고서에 담아주세요.”
+              </p>
+            </div>
+
+            <div class="ws-choices" id="twistChoices">
+              <button type="button" class="ws-choice" data-choice="ignore">
+                <span class="overline" style="color: #fdfbf770;">OPTION A · 기존안 유지</span>
+                <strong>이미 96.2%를 맞췄으니 그대로 제출한다</strong>
+                <span>기존 95% 기준을 넘긴 상태이므로 5.19V 드리프트는 단순 오차로 넘기고 빠르게 마감합니다.</span>
+              </button>
+
+              <button type="button" class="ws-choice" data-choice="calibrate">
+                <span class="overline" style="color: #fdfbf770;">OPTION B · 기준 재설계</span>
+                <strong>2교대 센서 영점 보정과 관리 상한선 재설정</strong>
+                <span>2교대 열팽창에 따른 드리프트로 진단하고 보정 계수를 적용해 수율을 97.6%까지 끌어올립니다.</span>
+              </button>
+            </div>
+
+            <div class="ws-footer-bar">
+              <span style="font-size: 12.5px; color: #fdfbf799;" id="twistFeedback">
+                상향된 97.0% 기준을 넘길 대응 전략을 선택해 보세요.
+              </span>
+              <button type="button" class="btn btn-invert btn-sm" id="btnToStep4" disabled>
+                결재 보고서 쓰기 →
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 04: Approval Report -->
+          <div class="ws-panel" id="wsPanel4">
+            <form id="reportForm" novalidate style="display: flex; flex-direction: column; gap: 16px; flex: 1;">
+              <div class="ws-field" id="fieldRootCause">
+                <label for="inputRootCause">근본 원인 기안 요약</label>
+                <input
+                  type="text"
+                  id="inputRootCause"
+                  class="ws-input"
+                  value="2교대 센서 결측·999.4V 스파이크 오류와 열팽창에 따른 5.19V 미세 드리프트 복합 발생"
+                  placeholder="결재권자가 한눈에 파악할 근본 원인을 적어주세요"
+                />
+              </div>
+
+              <div class="ws-field" id="fieldActionPlan">
+                <label for="inputActionPlan">재발 방지 및 공정 개선안</label>
+                <textarea id="inputActionPlan" class="ws-textarea">수집 파이프라인에 ±0.3V 이상치 자동 필터를 걸어 스파이크를 차단합니다. 동시에 2교대 투입 전 센서 영점 보정 체크리스트를 정례화해 최종 수율 97.6%를 유지하겠습니다.</textarea>
+              </div>
+
+              <div class="ws-footer-bar">
+                <span style="font-size: 12px; color: #fdfbf785;">
+                  기안을 올리면 작업 순서 로그와 함께 AI 팀장 결재가 완료됩니다.
+                </span>
+                <button type="submit" class="btn btn-invert btn-sm">
+                  결재 상신하기 →
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- STEP 05: IGNIUM Certificate -->
+          <div class="ws-panel" id="wsPanel5">
+            <div class="paper-sheet">
+              <div class="paper-sheet-head">
+                <div>
+                  <span class="overline" style="color: var(--stone);">IGNIUM · VERIFIED PROCESS CERTIFICATE</span>
+                  <h3 class="paper-sheet-title" style="font-family: var(--serif); font-size: 26px; margin-top: 4px;">
+                    실무 역량 인증서
+                  </h3>
+                </div>
+                <span class="chip chip--pass">결재 승인</span>
+              </div>
+
+              <p class="paper-sheet-body">
+                <strong>홍길동</strong> 지원자가 A전자 가상 품질팀에 출근해
+                결측치 보간, 이상치 제거, 97.0% 상향 기준 돌발 대응과 기안 상신까지
+                전 과정을 직접 수행했음을 실시간 과정 로그로 증명합니다.
+              </p>
+
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+                <div style="border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
+                  <span style="display: block; font-size: 11px; color: var(--stone);">정제 정확도</span>
+                  <strong style="font-family: var(--serif); font-size: 22px;">100%</strong>
+                </div>
+                <div style="border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
+                  <span style="display: block; font-size: 11px; color: var(--stone);">최종 수율</span>
+                  <strong style="font-family: var(--serif); font-size: 22px;">97.6%</strong>
+                </div>
+                <div style="border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
+                  <span style="display: block; font-size: 11px; color: var(--stone);">돌발 대응</span>
+                  <strong style="font-family: var(--serif); font-size: 22px;">통과</strong>
+                </div>
+              </div>
+
+              <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap;">
+                <span style="font-size: 11.5px; color: var(--stone);">발급번호 IGNIUM-2026-Q0142 · 과정 로그 무결성 검증</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btnResetDemo">
+                  1단계부터 다시 체험하기
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 38%: Editorial Step Dossier + Live Process Log -->
+        <aside class="ws-dossier" aria-label="단계별 해설 및 실시간 과정 로그">
+          <div class="ws-dossier-top">
+            <span id="wsDossierTag">STEP 01 · BRIEFING</span>
+            <span>PROCESS TRACKING</span>
+          </div>
+
+          <h3 class="ws-dossier-title" id="wsDossierTitle">오전 9시 2분, 팀장의 메일로 하루가 열립니다.</h3>
+
+          <p class="ws-dossier-desc" id="wsDossierDesc">
+            교과서 문제지처럼 친절하게 정리된 과제는 현장에 없습니다.
+            제한 시간 20분, 흔들리는 수율, 깨진 CSV 파일 하나가 신입사원 책상 위에 놓입니다.
+            지원자가 무엇부터 열어보고 어떤 기준으로 판단하는지 이 순간부터 기록이 시작됩니다.
+          </p>
+
+          <div class="ws-log-box">
+            <span class="overline" style="color: #fdfbf780;">REALTIME PROCESS LOG</span>
+            <div class="ws-log-list" id="wsLogList">
+              <div class="ws-log-item">
+                <span class="ws-log-time">09:02:00</span>
+                <span class="ws-log-text">A전자 그룹웨어 출근 · 김성민 팀장 긴급 메일 수신</span>
+              </div>
+            </div>
+          </div>
+
+          <span class="ws-outcome-pill" id="wsOutcomePill">QUALITY · DATA CLEANING · ADAPTABILITY</span>
+        </aside>
+      </div>
+
+      <!-- Horizontal Line Progress Indicators -->
+      <div class="carousel-dots" id="wsDots" role="tablist" aria-label="모의근무 5단계 선택">
+        <button type="button" class="carousel-dot is-active" data-ws-step="1" aria-label="1단계 업무 지시"></button>
+        <button type="button" class="carousel-dot" data-ws-step="2" aria-label="2단계 데이터 정제"></button>
+        <button type="button" class="carousel-dot" data-ws-step="3" aria-label="3단계 돌발 상황"></button>
+        <button type="button" class="carousel-dot" data-ws-step="4" aria-label="4단계 보고서 결재"></button>
+        <button type="button" class="carousel-dot" data-ws-step="5" aria-label="5단계 인증서 발급"></button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 04: PROCESS OVER OUTPUT ACCORDION (#principles — Ivory)
+         ==================================================================== -->
+    <section class="principles" id="principles">
+      <div class="section-label reveal">
+        <span class="section-label-left">
+          <span class="idx">04</span>
+          <span>PROCESS OVER OUTPUT</span>
+        </span>
+        <span>HOW IGNO EVALUATES</span>
+      </div>
+
+      <div class="values-heading reveal">
+        <h2 class="values-title">
+          결과가 아니라,<br />
+          <em>일하는 과정을</em> 봅니다.
+        </h2>
+        <p class="values-lead">
+          생성형 AI에게 프롬프트 두 줄만 건네면 누구나 10초 만에 그럴듯한 보고서를 뽑아내는 시대입니다.
+          잘 쓴 최종 문서만 보고는 누가 진짜 문제를 풀어냈는지 가려낼 수 없습니다.
+          그래서 IGNO는 결과물 뒤에 숨은 판단의 순서를 끝까지 기록합니다.
+        </p>
+      </div>
+
+      <div class="value-list reveal" id="principlesAccordion">
+        <!-- 01 -->
+        <div class="value-item active">
+          <button type="button" class="value-row" aria-expanded="true">
+            <span class="value-num">01</span>
+            <span class="value-name">시나리오 자동 생성</span>
+            <span class="value-summary">직무 설명서 한 장을 넣으면 AI가 현장 맥락과 결측치가 살아 있는 업무 과제를 짭니다.</span>
+            <span class="value-toggle" aria-hidden="true">−</span>
+          </button>
+          <div class="value-extra">
+            <div class="value-extra-inner">
+              매 학기 새 실습 과제를 사람이 손으로 만들면 단 몇 개 직무에서 금세 한계에 부딪힙니다.
+              IGNO의 시나리오 엔진은 품질·공정, 경영지원, 마케팅 등 직무 설명을 읽어 들이면
+              그 직군 실무자가 실제로 마주치는 지시 메일, 비정형 데이터(결측치·스파이크·드리프트), 결재 양식까지 한 세트로 합성합니다.
+              덕분에 같은 학과 학생 50명이 동시에 접속해도 서로 다른 수치와 변수로 정직하게 실력을 검증받습니다.
+            </div>
+          </div>
+        </div>
+
+        <!-- 02 -->
+        <div class="value-item">
+          <button type="button" class="value-row" aria-expanded="false">
+            <span class="value-num">02</span>
+            <span class="value-name">AI 팀장의 돌발 개입</span>
+            <span class="value-summary">일이 순조롭게 풀릴 즈음, AI 팀장이 회의를 마치고 돌아와 목표 기준을 바꿉니다.</span>
+            <span class="value-toggle" aria-hidden="true">+</span>
+          </button>
+          <div class="value-extra">
+            <div class="value-extra-inner">
+              진짜 회사에서는 아침에 받은 요구사항 그대로 저녁까지 가는 날이 드뭅니다.
+              학생이 95% 수율 기준을 막 맞춰냈을 때, AI 팀장이 97% 상향 지시와 추가 확인 요청을 던집니다.
+              정해진 답안을 외워서 풀 수 없는 이유입니다. 지원자가 당황하지 않고 기존 분석을 어떻게 재설계하는지,
+              바로 그 대응력이 면접관이 가장 궁금해하는 실무 감각입니다.
+            </div>
+          </div>
+        </div>
+
+        <!-- 03 -->
+        <div class="value-item">
+          <button type="button" class="value-row" aria-expanded="false">
+            <span class="value-num">03</span>
+            <span class="value-name">과정 로그와 IGNIUM 인증서</span>
+            <span class="value-summary">어떤 순서로 데이터를 살폈고 어디서 막혔는지 추적해 역량 인증서로 묶어냅니다.</span>
+            <span class="value-toggle" aria-hidden="true">+</span>
+          </button>
+          <div class="value-extra">
+            <div class="value-extra-inner">
+              IGNO는 작업 최적화 방식, 오류 탐지 순서, 돌발 상황 복구 시간을 빠짐없이 로그로 남깁니다.
+              업무를 마친 학생에게는 단순 수료증이 아닌 정량 지표와 과정 요약이 담긴 역량 인증서(IGNIUM)가 발급됩니다.
+              학생은 이 인증서를 자기소개서와 면접 답변의 객관적 증거로 꺼내 들 수 있고,
+              기업은 지원자가 실제로 어떤 손놀림으로 일하는 사람인지 채용 전에 미리 확인합니다.
+            </div>
+          </div>
+        </div>
+
+        <!-- 04 -->
+        <div class="value-item">
+          <button type="button" class="value-row" aria-expanded="false">
+            <span class="value-num">04</span>
+            <span class="value-name">가르치지 않고 일하게 합니다</span>
+            <span class="value-summary">강의와 코딩테스트가 채점하지 못하는 비개발·현장 직무의 실무 과정을 다룹니다.</span>
+            <span class="value-toggle" aria-hidden="true">+</span>
+          </button>
+          <div class="value-extra">
+            <div class="value-extra-inner">
+              직무 강의는 이론을 설명하고, 코딩테스트는 개발 직군의 정답만 채점합니다.
+              IGNO는 품질·공정·경영지원·마케팅처럼 정답이 하나로 떨어지지 않는 직무까지 끌어안고,
+              학생이 비용 부담 없이 실제 업무를 완주하도록 돕습니다.
+              <table class="mini-compare">
+                <thead>
+                  <tr>
+                    <th>구분</th>
+                    <th>직무 강의 · 부트캠프</th>
+                    <th>코딩테스트</th>
+                    <th class="is-igno">IGNO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>진행 방식</td>
+                    <td>이론 및 실습 강의</td>
+                    <td>정답 자동 채점</td>
+                    <td class="is-igno">가상 회사 실무 수행</td>
+                  </tr>
+                  <tr>
+                    <td>대상 직무</td>
+                    <td>과정마다 상이</td>
+                    <td>개발 직군 중심</td>
+                    <td class="is-igno">비개발·공정·경영까지 확장</td>
+                  </tr>
+                  <tr>
+                    <td>평가 근거</td>
+                    <td>수료 여부</td>
+                    <td>최종 결과물</td>
+                    <td class="is-igno">결과 + 과정 로그 + 돌발 대응</td>
+                  </tr>
+                  <tr>
+                    <td>비용 부담</td>
+                    <td>학생 본인</td>
+                    <td>학생 · 기업</td>
+                    <td class="is-igno">학교 (학생 기본 무료)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 05 -->
+        <div class="value-item">
+          <button type="button" class="value-row" aria-expanded="false">
+            <span class="value-num">05</span>
+            <span class="value-name">입사 후가 아닌 입사 전 출발선</span>
+            <span class="value-summary">기존 온보딩 도구가 합격자의 적응을 돕는다면, IGNO는 합격 이전의 문턱을 낮춥니다.</span>
+            <span class="value-toggle" aria-hidden="true">+</span>
+          </button>
+          <div class="value-extra">
+            <div class="value-extra-inner">
+              기존 HR 온보딩 플랫폼은 이미 합격한 신입사원을 대상으로 움직입니다.
+              정작 가장 도움이 절실한 순간은 경력이 없어 서류 문턱조차 넘지 못하는 취업 준비 기간입니다.
+              IGNO는 대학에서 학생의 첫 출발선을 만들어 주고, 데이터가 쌓이면 기업의 합격자 Pre-boarding과
+              실무 검증 채용 연계로 자연스럽게 이어집니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 05: UNIVERSITIES, PRICING & ROADMAP (#adoption — #EEE8DD)
+         ==================================================================== -->
+    <section class="adoption" id="adoption">
+      <div class="section-label reveal">
+        <span class="section-label-left">
+          <span class="idx">05</span>
+          <span>FOR UNIVERSITIES &amp; ROADMAP</span>
+        </span>
+        <span>B2G ANNUAL LICENSE</span>
+      </div>
+
+      <div class="carousel-head reveal">
+        <h2 class="carousel-title">학생은 쓰고, <em>학교가 냅니다.</em></h2>
+        <div class="carousel-controls">
+          <span class="carousel-counter" id="storyCounter">01 / 04</span>
+          <button type="button" class="circle-nav" id="storyPrevBtn" aria-label="이전 도입 플랜">←</button>
+          <button type="button" class="circle-nav" id="storyNextBtn" aria-label="다음 도입 플랜">→</button>
+        </div>
+      </div>
+
+      <div class="story-viewport reveal">
+        <div class="story-track" id="storyTrack">
+          <!-- Slide 01: 학과형 -->
+          <article class="story-slide is-active">
+            <div class="story-visual">
+              <div class="specimen-card">
+                <div class="specimen-top">
+                  <span class="overline" style="color: var(--stone);">PLAN 01 · DEPARTMENT</span>
+                  <span class="chip chip--neutral">가장 먼저 도입</span>
+                </div>
+                <div>
+                  <p style="font-size: 13px; color: var(--muted); margin-bottom: 6px;">학과 · 단과대 · 사업단 연간 라이선스</p>
+                  <p class="specimen-price">연 300만 원</p>
+                </div>
+                <dl class="specimen-grid">
+                  <div class="specimen-metric">
+                    <dt>이용 트랙 범위</dt>
+                    <dd>전공 연관 트랙 1~2개</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>시나리오 업데이트</dt>
+                    <dd>학기마다 (연 2회)</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>인증서 발급</dt>
+                    <dd>기본 IGNIUM 역량 인증서</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>운영 지원</dt>
+                    <dd>관리자 매뉴얼 · 이메일</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <div class="story-copy">
+              <div class="story-meta-row">
+                <span>01 / DEPARTMENT PLAN</span>
+                <span>STUDENT FREE</span>
+              </div>
+              <h3 class="story-heading">학과 예산으로 여는<br />가장 현실적인 첫 단추.</h3>
+              <p class="story-sub">Start small, prove impact in one semester.</p>
+              <p class="story-prose">
+                전교 단위 결재는 시간이 오래 걸립니다. 학과형은 단과대와 사업단 예산 안에서 바로 집행할 수 있도록
+                연 300만 원으로 문턱을 낮춘 첫 유료 모델입니다. 전공과 맞닿은 직무 트랙 1~2개를 학생들에게 무료로 열어주고,
+                한 학기 만에 완주율과 만족도 데이터를 직접 확인해 볼 수 있습니다.
+              </p>
+              <span class="story-tag-pill">DEPARTMENT · 1~2 TRACKS · SEMI-ANNUAL</span>
+            </div>
+          </article>
+
+          <!-- Slide 02: 취업지원처형 (주력) -->
+          <article class="story-slide">
+            <div class="story-visual">
+              <div class="specimen-card is-dark-specimen is-dark">
+                <div class="specimen-top">
+                  <span class="overline" style="color: #fdfbf785;">PLAN 02 · CAREER CENTER</span>
+                  <span class="chip chip--pass">주력 상품</span>
+                </div>
+                <div>
+                  <p style="font-size: 13px; color: #fdfbf799; margin-bottom: 6px;">대학 본부 취업지원처 연간 라이선스</p>
+                  <p class="specimen-price">연 900만 원</p>
+                </div>
+                <dl class="specimen-grid">
+                  <div class="specimen-metric">
+                    <dt>이용 트랙 범위</dt>
+                    <dd>IGNO 보유 트랙 전체</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>시나리오 업데이트</dt>
+                    <dd>분기마다 (연 4회)</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>인증서 발급</dt>
+                    <dd>대학 로고 공동명의 인증서</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>행정 연계</dt>
+                    <dd>성과 통계 리포트 · 비교과 연동</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <div class="story-copy">
+              <div class="story-meta-row">
+                <span>02 / CAREER CENTER PLAN</span>
+                <span>CORE OFFERING</span>
+              </div>
+              <h3 class="story-heading">계약 1건으로 학생 수백 명에게<br />실무 현장을 열어줍니다.</h3>
+              <p class="story-sub">One annual contract, campus-wide practice.</p>
+              <p class="story-prose">
+                취업지원처 담당자가 가장 반기는 지점은 행정 부담을 덜어주는 구조입니다.
+                학생은 학번 로그인만으로 보유 직무 트랙 전체를 무료로 경험하고, 학교 로고가 함께 찍힌
+                공동명의 IGNIUM 인증서를 받습니다. 비교과 마일리지 연동과 학기별 성과 통계 리포트까지 한 번에 정리해 드립니다.
+              </p>
+              <span class="story-tag-pill">ALL TRACKS · CO-BRANDED CERT · REPORTS</span>
+            </div>
+          </article>
+
+          <!-- Slide 03: 대학 맞춤형 -->
+          <article class="story-slide">
+            <div class="story-visual">
+              <div class="specimen-card">
+                <div class="specimen-top">
+                  <span class="overline" style="color: var(--stone);">PLAN 03 · CUSTOM CAMPUS</span>
+                  <span class="chip chip--neutral">대규모 · 연합 대학</span>
+                </div>
+                <div>
+                  <p style="font-size: 13px; color: var(--muted); margin-bottom: 6px;">산학협력 맞춤 구축 연간 라이선스</p>
+                  <p class="specimen-price">연 2,000만 원~</p>
+                </div>
+                <dl class="specimen-grid">
+                  <div class="specimen-metric">
+                    <dt>이용 트랙 범위</dt>
+                    <dd>전체 + 산학협력 전용 트랙</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>시나리오 제작</dt>
+                    <dd>학교 커리큘럼 맞춤 설계</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>인증서 &amp; 채용</dt>
+                    <dd>공동명의 + 협력 기업 연계</dd>
+                  </div>
+                  <div class="specimen-metric">
+                    <dt>전담 운영</dt>
+                    <dd>전담 매니저 · 교내 경진대회</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <div class="story-copy">
+              <div class="story-meta-row">
+                <span>03 / ENTERPRISE UNIVERSITY</span>
+                <span>INDUSTRY BRIDGE</span>
+              </div>
+              <h3 class="story-heading">우리 학교 산학협력 기업의 과제를<br />캠퍼스 안으로 들입니다.</h3>
+              <p class="story-sub">From campus curriculum to enterprise hiring.</p>
+              <p class="story-prose">
+                연합 대학과 대형 산학협력단이라면 지역·협력 기업의 실제 업무 맥락을 전용 시나리오로 옮겨 담을 수 있습니다.
+                교내 모의근무 경진대회를 함께 운영해 우수 완주자를 발굴하고,
+                검증된 과정 로그를 바탕으로 협력 기업의 채용 연계와 합격자 Pre-boarding까지 자연스럽게 잇습니다.
+              </p>
+              <span class="story-tag-pill">CUSTOM SCENARIO · CONTEST · PRE-BOARDING</span>
+            </div>
+          </article>
+
+          <!-- Slide 04: 로드맵 & 4대 성공 지표 -->
+          <article class="story-slide">
+            <div class="story-visual">
+              <div class="specimen-card">
+                <div class="specimen-top">
+                  <span class="overline" style="color: var(--stone);">PILOT TARGETS · 12-MONTH ROADMAP</span>
+                  <span class="chip chip--pending">파일럿 검증 목표</span>
+                </div>
+                <dl class="specimen-grid" style="border-top: 0; padding-top: 0;">
+                  <div class="specimen-metric" style="padding: 14px; border: 1px dashed var(--stone); border-radius: 8px;">
+                    <dt>가상 하루 완주율</dt>
+                    <dd style="font-family: var(--serif); font-size: 28px; font-weight: 700;">70% 이상</dd>
+                  </div>
+                  <div class="specimen-metric" style="padding: 14px; border: 1px dashed var(--stone); border-radius: 8px;">
+                    <dt>실무 체감 만족도</dt>
+                    <dd style="font-family: var(--serif); font-size: 28px; font-weight: 700;">4.0점 / 5.0</dd>
+                  </div>
+                  <div class="specimen-metric" style="padding: 14px; border: 1px dashed var(--stone); border-radius: 8px;">
+                    <dt>자소서·면접 활용률</dt>
+                    <dd style="font-family: var(--serif); font-size: 28px; font-weight: 700;">50% 이상</dd>
+                  </div>
+                  <div class="specimen-metric" style="padding: 14px; border: 1px dashed var(--stone); border-radius: 8px;">
+                    <dt>첫 유료 전환 목표</dt>
+                    <dd style="font-family: var(--serif); font-size: 28px; font-weight: 700;">학과 1곳</dd>
+                  </div>
+                </dl>
+                <p style="font-size: 11.5px; color: var(--stone);">
+                  * 요금과 파일럿 지표는 초기 검증 단계 목표치이며, 학생 이용료는 기본 무료입니다.
+                </p>
+              </div>
+            </div>
+            <div class="story-copy">
+              <div class="story-meta-row">
+                <span>04 / EXECUTION ROADMAP</span>
+                <span>STEP BY STEP</span>
+              </div>
+              <h3 class="story-heading">우리 학교 30명에서 시작해<br />기업 채용까지 차근차근.</h3>
+              <p class="story-sub">Numbers we commit to proving first.</p>
+              <p class="story-prose">
+                처음 3개월은 우리 학교 산업경영·시스템공학과 학생 30~50명과 무료 파일럿을 돌리며
+                완주율 70%, 만족도 4.0점이라는 숫자를 몸으로 증명합니다.
+                4~6개월 차에는 그 성과 리포트를 들고 타 대학 2~3곳에 유료 전환을 제안하고,
+                7~12개월 차에 경영지원·마케팅 트랙을 넓힌 뒤 1년 이후 기업 Pre-boarding과 채용 연계로 확장합니다.
+              </p>
+              <span class="story-tag-pill">M1–3 PILOT · M4–6 PAID · M7–12 SCALE · Y1+ B2B</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Bottom Line Indicators -->
+      <div class="carousel-dots" id="storyDots" role="tablist" aria-label="도입 플랜 및 로드맵 선택">
+        <button type="button" class="carousel-dot is-active" data-story-idx="0" aria-label="학과형 요금제"></button>
+        <button type="button" class="carousel-dot" data-story-idx="1" aria-label="취업지원처형 요금제"></button>
+        <button type="button" class="carousel-dot" data-story-idx="2" aria-label="대학 맞춤형 요금제"></button>
+        <button type="button" class="carousel-dot" data-story-idx="3" aria-label="로드맵 및 파일럿 지표"></button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 06: EDITORIAL CONTACT & FOOTER (#contact — Dark #141414)
+         ==================================================================== -->
+    <footer class="contact-footer is-dark" id="contact">
+      <p class="footer-eyebrow reveal">PILOT &amp; DEMO INQUIRY · TEAM IGNITE</p>
+
+      <h2 class="footer-headline reveal">
+        첫 출근을 앞둔 학생에게,<br />
+        <em>미리 걸어볼 계단을.</em>
+      </h2>
+
+      <p class="footer-lead reveal">
+        거창한 연간 계약 결재부터 서두르지 않으셔도 됩니다.
+        이번 학기 학과 학생 30명의 무료 파일럿으로 먼저 현장의 반응을 살펴보세요.
+        기관명과 이메일을 남겨주시면 체험용 데모 계정과 파일럿 운영 가이드를 48시간 안에 직접 보내드립니다.
+      </p>
+
+      <form class="pilot-form reveal" id="pilotForm" novalidate>
+        <div class="pilot-plan-pills" id="pilotPlanPills" role="group" aria-label="희망 도입 유형 선택">
+          <button type="button" class="plan-pill-btn is-active" data-plan="무료 파일럿 (30~50명)">무료 파일럿 (30~50명)</button>
+          <button type="button" class="plan-pill-btn" data-plan="학과형 (연 300만 원)">학과형 · 연 300만 원</button>
+          <button type="button" class="plan-pill-btn" data-plan="취업지원처형 (연 900만 원)">취업지원처형 · 연 900만 원</button>
+          <button type="button" class="plan-pill-btn" data-plan="대학 맞춤형 (연 2,000만 원~)">대학 맞춤형</button>
+          <button type="button" class="plan-pill-btn" data-plan="기업 Pre-boarding · 채용 연계">기업 채용 연계</button>
+        </div>
+
+        <div class="pilot-input-row">
+          <input
+            type="text"
+            id="pilotOrg"
+            class="pilot-line-input"
+            placeholder="소속 대학 · 학과 또는 기업명"
+            aria-label="소속 대학 또는 기관명"
+          />
+          <input
+            type="email"
+            id="pilotEmail"
+            class="pilot-line-input"
+            placeholder="안내 자료를 받으실 담당자 이메일"
+            aria-label="담당자 이메일 주소"
+          />
+          <button type="submit" class="pilot-submit" id="pilotSubmitBtn">
+            파일럿 안내 받기 ↗
+          </button>
+        </div>
+
+        <p class="pilot-feedback" id="pilotFeedback" aria-live="polite"></p>
+      </form>
+
+      <div class="footer-bottom">
+        <div class="footer-brand-line">
+          <span class="lockup lockup--reverse lockup--sm" aria-label="IGNO">
+            <span class="lockup-mark">
+              <svg viewBox="8 22 244 216" aria-hidden="true"><use href="#igno-symbol" /></svg>
+            </span>
+            <span class="lockup-word">IGNO</span>
+          </span>
+          <p class="footer-copy">
+            © 2026 IGNO · Team IGNITE (남은성 · 박승찬)<br />
+            성결대학교 산업경영공학과 · IGNO Design System Vol. 01
+          </p>
+        </div>
+
+        <div class="footer-links">
+          <a href="mailto:krdr.robot@gmail.com">EMAIL</a>
+          <a href="#demo">LIVE DEMO</a>
+          <a href="#adoption">PRICING</a>
+        </div>
+
+        <a href="#top" class="back-top">BACK TO TOP ↑</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./tracker.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
