@@ -473,6 +473,16 @@
                   원본 데이터 열기 →
                 </button>
               </div>
+              <details class="igno-consent">
+                <summary>체험 기록 수집 안내 (시작하면 동의한 것으로 봅니다)</summary>
+                <ul>
+                  <li>수집 항목: 무작위 익명 ID, 진행 단계와 선택 내용, 기기·브라우저 종류, 완주 후 선택형 설문</li>
+                  <li>수집하지 않는 것: 이름, 연락처, 작성한 보고서 내용(글자 수만 기록)</li>
+                  <li>목적: 어느 단계에서 어려움을 겪는지 파악해 서비스를 개선 (오렌지파크 해커톤 고객 검증)</li>
+                  <li>보관 기간: 2027년 2월 28일까지 보관 후 파기</li>
+                  <li>인터뷰 연락처는 완주 설문에서 별도로 동의한 경우에만 받습니다.</li>
+                </ul>
+              </details>
             </div>
           </div>
 
@@ -667,7 +677,44 @@
               </div>
               <p style="font-size: 11.5px; color: var(--stone); margin: 0;">체험용 결과 카드입니다. 최종 수율 97.6% · 정제 오류 2건 처리.</p>
 
-              <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap;">
+<form id="feedbackForm" class="igno-survey" novalidate>
+                <strong class="igno-survey-title">30초 설문 (선택)</strong>
+                <fieldset><legend>이 결과 카드를 자소서·면접에 쓰겠습니까?</legend>
+                  <label><input type="radio" name="use" value="yes" /> 쓰겠다</label>
+                  <label><input type="radio" name="use" value="maybe" /> 모르겠다</label>
+                  <label><input type="radio" name="use" value="no" /> 안 쓰겠다</label>
+                </fieldset>
+                <fieldset><legend>난이도</legend>
+                  <label><input type="radio" name="difficulty" value="easy" /> 쉬움</label>
+                  <label><input type="radio" name="difficulty" value="ok" /> 적당</label>
+                  <label><input type="radio" name="difficulty" value="hard" /> 어려움</label>
+                </fieldset>
+                <fieldset><legend>가장 헷갈렸던 단계</legend>
+                  <label><input type="radio" name="confusing" value="1" /> 업무 지시</label>
+                  <label><input type="radio" name="confusing" value="2" /> 데이터 정제</label>
+                  <label><input type="radio" name="confusing" value="3" /> 돌발 대응</label>
+                  <label><input type="radio" name="confusing" value="4" /> 보고서</label>
+                  <label><input type="radio" name="confusing" value="none" /> 없음</label>
+                </fieldset>
+                <fieldset><legend>학년·상태</legend>
+                  <label><input type="radio" name="grade" value="y12" /> 1~2학년</label>
+                  <label><input type="radio" name="grade" value="y34" /> 3~4학년</label>
+                  <label><input type="radio" name="grade" value="grad" /> 졸업·취준</label>
+                </fieldset>
+                <fieldset><legend>전공 계열</legend>
+                  <label><input type="radio" name="major" value="eng" /> 공학</label>
+                  <label><input type="radio" name="major" value="biz" /> 경영·사회</label>
+                  <label><input type="radio" name="major" value="hum" /> 인문</label>
+                  <label><input type="radio" name="major" value="sci" /> 자연</label>
+                  <label><input type="radio" name="major" value="etc" /> 기타</label>
+                </fieldset>
+                <label class="igno-survey-free">한 줄 의견 (선택)<input type="text" name="comment" maxlength="200" class="ws-input" placeholder="좋았던 점, 불편했던 점" /></label>
+                <label class="igno-survey-free"><span><input type="checkbox" name="interview_ok" /> 15분 인터뷰에 응할 수 있습니다 (연락처는 인터뷰 연락에만 쓰고 2027-02-28 파기)</span><input type="text" name="contact" maxlength="80" class="ws-input" placeholder="카카오톡 ID 또는 이메일" /></label>
+                <button type="submit" class="btn btn-invert btn-sm" id="btnFeedback">설문 보내기</button>
+                <span class="igno-survey-done" id="feedbackDone" hidden>응답이 저장됐습니다. 감사합니다.</span>
+              </form>
+
+                            <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap;">
                 <span style="font-size: 11.5px; color: var(--stone);">IGNIUM 체험판 · 과정 로그 기반</span>
                 <button type="button" class="btn btn-primary btn-sm" id="btnResetDemo">
                   1단계부터 다시 체험하기

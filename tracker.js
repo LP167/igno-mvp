@@ -56,6 +56,10 @@
         p_result: opts.result || "success", p_reason_code: opts.reason || null, p_payload: opts.payload || {},
         p_complete_step: opts.complete || null });
     },
+    feedback(feedbackId, answers) {
+      const run = LS.getItem("igno_run");
+      return rpc("igno_submit_feedback", { p_feedback_id: feedbackId, p_run_id: run, p_answers: answers });
+    },
     newRun() { LS.removeItem("igno_run"); }
   };
   window.IGNO_TRACK = T;

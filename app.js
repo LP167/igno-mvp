@@ -669,6 +669,42 @@
     });
   }
 
+  // Step 5: 완주 설문 (연락처는 인터뷰 동의 시에만, feedback 테이블에만 저장)
+  const feedbackForm = $("feedbackForm");
+  function paintFeedback() {
+    if (!feedbackForm) return;
+    const done = !!wsState.feedbackDone;
+    feedbackForm.querySelectorAll("input, button").forEach((el) => { el.disabled = done; });
+    const d = $("feedbackDone"); if (d) d.hidden = !done;
+  }
+  paintFeedback();
+  if (feedbackForm) {
+    feedbackForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (wsState.feedbackDone) return;
+      const fd = new FormData(feedbackForm);
+      const use = fd.get("use");
+      if (!use) { showToast("한 가지만 답해 주세요", "첫 질문(자소서·면접 활용 의향)은 꼭 골라 주세요."); return; }
+      const interviewOk = fd.get("interview_ok") === "on";
+      const answers = {
+        use, difficulty: fd.get("difficulty") || null, confusing: fd.get("confusing") || null,
+        grade: fd.get("grade") || null, major: fd.get("major") || null,
+        comment: (fd.get("comment") || "").toString().slice(0, 200) || null,
+        interview_ok: interviewOk,
+        contact: interviewOk ? ((fd.get("contact") || "").toString().slice(0, 80) || null) : null
+      };
+      wsState.feedbackId = wsState.feedbackId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+      saveState();
+      commit($("btnFeedback"), "fb", [
+        () => TR.feedback(wsState.feedbackId, answers),
+        (id) => TR.log(5, "feedback_submit", { eventId: id, payload: { use, difficulty: answers.difficulty, confusing: answers.confusing, interview_ok: interviewOk } })
+      ], () => {
+        wsState.feedbackDone = true; saveState(); paintFeedback(); setWsChip("pass", "승인 완료");
+        showToast("설문 저장 완료", "응답 감사합니다.");
+      });
+    });
+  }
+
   // Step 5: 새 시도
   const btnResetDemo = $("btnResetDemo");
   if (btnResetDemo) {
@@ -684,6 +720,8 @@
           <span class="ws-log-text">A전자 그룹웨어 출근 · 김성민 팀장 긴급 메일 수신</span>
         </div>`;
       restoreUI();
+      if (feedbackForm) feedbackForm.reset();
+      paintFeedback();
       setWsChip("pending", "검토 대기");
       showToast("새로 시작", "오전 9시 2분 첫 메일부터 다시 체험할 수 있습니다.");
     });

@@ -23,3 +23,37 @@ from runs where not is_test order by last_activity_at desc;
 
 -- 4) 한 시도의 경로 재구성
 -- select server_at, step, action, result, reason_code, payload from events where run_id = '<run_id>' order by server_at;
+
+-- 5) 매일 점검 (12/6~12/11): 오늘 시작·완주, 저장 실패 신호
+select date_trunc('day', started_at at time zone 'Asia/Seoul') day, channel,
+       count(*) started, count(*) filter (where completed) completed
+from runs where not is_test group by 1,2 order by 1 desc, 2;
+-- 단계별 마지막 성공 분포 (어디서 멈췄나)
+select last_success_step, count(*) from runs where not is_test and not completed group by 1 order by 1;
+-- 이어하기 사용 수
+select count(distinct run_id) resumed_runs from events e join runs r using(run_id) where not r.is_test and e.action='resume';
+
+-- 6) 완주 설문 집계 (취업 활용 의향 = 'yes' 비율, 분모는 설문 응답 완주자)
+select count(*) responses,
+       round(100.0*count(*) filter (where answers->>'use'='yes')/nullif(count(*),0),1) use_yes_pct,
+       count(*) filter (where answers->>'difficulty'='hard') hard,
+       count(*) filter (where (answers->>'interview_ok')::boolean) interview_ok
+from feedback f join runs r using(run_id) where not r.is_test;
+select answers->>'grade' grade, answers->>'major' major, count(*) from feedback f join runs r using(run_id) where not r.is_test group by 1,2 order by 3 desc;
+-- 인터뷰 후보 (동의자만, 완주자 중) — 중단자 인터뷰는 모집 채널에서 직접 섭외
+select f.server_at, r.channel, f.answers->>'contact' contact, f.answers->>'use' use, f.answers->>'confusing' confusing
+from feedback f join runs r using(run_id) where not r.is_test and (f.answers->>'interview_ok')::boolean order by 1;
+
+-- 7) 12/12 제출용 한 장 요약 — 집계 마감 시각을 :cutoff 에 넣어 실행 (예: '2026-12-12 18:00+09')
+with r as (select * from runs where not is_test and started_at <= timestamptz '2026-12-12 18:00+09'),
+v as (select count(distinct participant_id) n from events where action='landing_view' and server_at <= timestamptz '2026-12-12 18:00+09'
+      and participant_id not in (select participant_id from runs where is_test))
+select (select n from v) landing,
+       count(distinct participant_id) started,
+       count(distinct participant_id) filter (where last_success_step>=1) step1,
+       count(distinct participant_id) filter (where last_success_step>=2) step2,
+       count(distinct participant_id) filter (where last_success_step>=3) step3,
+       count(distinct participant_id) filter (where last_success_step>=4) step4,
+       count(distinct participant_id) filter (where completed) completed,
+       round(100.0*count(distinct participant_id) filter (where completed)/nullif(count(distinct participant_id),0),1) completion_pct
+from r;
