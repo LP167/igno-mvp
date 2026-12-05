@@ -346,47 +346,61 @@
     }
   ];
 
-  const TR = window.IGNO_TRACK || { start(){}, log(){}, newRun(){} };
-  const wsState = {
-    step: 1,
-    nullFixed: false,
-    outlierFixed: false,
-    twistChoice: null,
-    completed: false,
-    remainingSeconds: 19 * 60 + 48
-  };
+  const TR = window.IGNO_TRACK || { start: async () => ({ ok: true }), log: async () => ({ ok: true }), newRun() {} };
+  const LIMIT_SEC = 20 * 60;
+  const STATE_KEY = "igno_ws_state_v1";
+  const freshState = () => ({
+    step: 1, maxStep: 1, started: false, startedAt: null,
+    nullFixed: false, outlierFixed: false, fixOrder: [],
+    twistChoice: null, twistFails: 0, reportFails: 0,
+    root: "", plan: "", completed: false, completedAt: null, log: []
+  });
+  let wsState = freshState();
+  try { const saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); if (saved && TR.runId) wsState = Object.assign(freshState(), saved); } catch (e) {}
+  const saveState = () => { try { localStorage.setItem(STATE_KEY, JSON.stringify(wsState)); } catch (e) {} };
 
-  const wsCounter = document.getElementById("wsCounter");
-  const wsPrevBtn = document.getElementById("wsPrevBtn");
-  const wsNextBtn = document.getElementById("wsNextBtn");
+  const $ = (id) => document.getElementById(id);
+  const wsCounter = $("wsCounter");
+  const wsPrevBtn = $("wsPrevBtn");
+  const wsNextBtn = $("wsNextBtn");
   const wsDots = document.querySelectorAll("#wsDots .carousel-dot");
-  const wsPanels = [1, 2, 3, 4, 5].map((n) => document.getElementById(`wsPanel${n}`));
-  const wsDossierTag = document.getElementById("wsDossierTag");
-  const wsDossierTitle = document.getElementById("wsDossierTitle");
-  const wsDossierDesc = document.getElementById("wsDossierDesc");
-  const wsOutcomePill = document.getElementById("wsOutcomePill");
-  const wsLogList = document.getElementById("wsLogList");
-  const wsStatusChip = document.getElementById("wsStatusChip");
-  const wsTimerEl = document.getElementById("wsTimer");
+  const wsPanels = [1, 2, 3, 4, 5].map((n) => $(`wsPanel${n}`));
+  const wsDossierTag = $("wsDossierTag");
+  const wsDossierTitle = $("wsDossierTitle");
+  const wsDossierDesc = $("wsDossierDesc");
+  const wsOutcomePill = $("wsOutcomePill");
+  const wsLogList = $("wsLogList");
+  const wsStatusChip = $("wsStatusChip");
+  const wsTimerEl = $("wsTimer");
 
-  setInterval(() => {
-    if (wsState.completed || wsState.remainingSeconds <= 0) return;
-    wsState.remainingSeconds -= 1;
-    const m = String(Math.floor(wsState.remainingSeconds / 60)).padStart(2, "0");
-    const s = String(wsState.remainingSeconds % 60).padStart(2, "0");
-    if (wsTimerEl) wsTimerEl.textContent = `남은 시간 ${m}:${s}`;
-  }, 1000);
+  function renderTimer() {
+    if (!wsTimerEl) return;
+    let left = LIMIT_SEC;
+    if (wsState.startedAt) {
+      const end = wsState.completedAt || Date.now();
+      left = LIMIT_SEC - Math.floor((end - wsState.startedAt) / 1000);
+    }
+    const neg = left < 0; const a = Math.abs(left);
+    const m = String(Math.floor(a / 60)).padStart(2, "0");
+    const s = String(a % 60).padStart(2, "0");
+    wsTimerEl.textContent = neg ? `시간 초과 +${m}:${s}` : `남은 시간 ${m}:${s}`;
+  }
+  setInterval(renderTimer, 1000);
+  renderTimer();
 
-  function addWsLog(text) {
+  function hhmmss(d) { return [d.getHours(), d.getMinutes(), d.getSeconds()].map((v) => String(v).padStart(2, "0")).join(":"); }
+  function drawLog(t, text) {
     if (!wsLogList) return;
-    const now = new Date();
-    const t = [now.getHours(), now.getMinutes(), now.getSeconds()]
-      .map((v) => String(v).padStart(2, "0"))
-      .join(":");
     const item = document.createElement("div");
     item.className = "ws-log-item";
-    item.innerHTML = `<span class="ws-log-time">${t}</span><span class="ws-log-text">${text}</span>`;
+    item.innerHTML = `<span class="ws-log-time">${t}</span><span class="ws-log-text"></span>`;
+    item.querySelector(".ws-log-text").textContent = text;
     wsLogList.prepend(item);
+  }
+  function addWsLog(text) {
+    const t = hhmmss(new Date());
+    wsState.log.push([t, text]); saveState();
+    drawLog(t, text);
   }
 
   function setWsChip(variant, label) {
@@ -395,18 +409,23 @@
     wsStatusChip.textContent = label;
   }
 
-  function goToWsStep(stepNum) {
-    wsState.step = Math.max(1, Math.min(5, stepNum));
-    if (wsCounter) wsCounter.textContent = `0${wsState.step} / 05`;
-
-    wsPanels.forEach((p, idx) => {
-      if (p) p.classList.toggle("is-active", idx + 1 === wsState.step);
-    });
-
+  function updateNav() {
+    if (wsPrevBtn) wsPrevBtn.disabled = wsState.step <= 1;
+    if (wsNextBtn) wsNextBtn.disabled = wsState.step >= wsState.maxStep;
     wsDots.forEach((d) => {
-      d.classList.toggle("is-active", Number(d.getAttribute("data-ws-step")) === wsState.step);
+      const n = Number(d.getAttribute("data-ws-step"));
+      d.disabled = n > wsState.maxStep;
+      d.style.opacity = n > wsState.maxStep ? "0.35" : "";
+      d.style.cursor = n > wsState.maxStep ? "not-allowed" : "";
     });
+  }
 
+  // 화면 이동은 이미 도달한 단계 안에서만 허용 (건너뛰기 차단)
+  function goToWsStep(stepNum) {
+    wsState.step = Math.max(1, Math.min(wsState.maxStep, stepNum));
+    if (wsCounter) wsCounter.textContent = `0${wsState.step} / 05`;
+    wsPanels.forEach((p, idx) => { if (p) p.classList.toggle("is-active", idx + 1 === wsState.step); });
+    wsDots.forEach((d) => d.classList.toggle("is-active", Number(d.getAttribute("data-ws-step")) === wsState.step));
     const m = wsMeta[wsState.step - 1];
     if (m) {
       if (wsDossierTag) wsDossierTag.textContent = m.tag;
@@ -414,227 +433,261 @@
       if (wsDossierDesc) wsDossierDesc.textContent = m.desc;
       if (wsOutcomePill) wsOutcomePill.textContent = m.pill;
     }
+    updateNav();
+    saveState();
   }
+  function unlockStep(n) { wsState.maxStep = Math.max(wsState.maxStep, n); goToWsStep(n); }
 
-  if (wsPrevBtn) wsPrevBtn.addEventListener("click", () => { playSoftTick(460); goToWsStep(wsState.step === 1 ? 5 : wsState.step - 1); });
-  if (wsNextBtn) wsNextBtn.addEventListener("click", () => { playSoftTick(520); goToWsStep(wsState.step === 5 ? 1 : wsState.step + 1); });
+  if (wsPrevBtn) wsPrevBtn.addEventListener("click", () => { playSoftTick(460); goToWsStep(wsState.step - 1); });
+  if (wsNextBtn) wsNextBtn.addEventListener("click", () => { playSoftTick(520); goToWsStep(wsState.step + 1); });
   wsDots.forEach((dot) => {
     dot.addEventListener("click", () => {
-      playSoftTick(500);
-      goToWsStep(Number(dot.getAttribute("data-ws-step")));
+      const n = Number(dot.getAttribute("data-ws-step"));
+      if (n > wsState.maxStep) { showToast("아직 열리지 않은 단계", "현재 단계 과제를 끝내면 다음 단계가 열립니다."); return; }
+      playSoftTick(500); goToWsStep(n);
     });
   });
 
-  // Step 1 -> Step 2
-  const btnStartAnalysis = document.getElementById("btnStartAnalysis");
+  // 저장이 확인된 뒤에만 다음 단계로. 실패하면 입력을 그대로 두고 재시도.
+  // 재시도해도 같은 이벤트 ID를 써서 서버에는 한 번만 저장된다.
+  const pendingIds = {};
+  async function commit(btn, key, calls, onSuccess) {
+    if (btn && btn.dataset.saving === "1") return;
+    const label = btn ? btn.innerHTML : "";
+    if (btn) { btn.dataset.saving = "1"; btn.disabled = true; btn.textContent = "저장 중…"; }
+    pendingIds[key] = pendingIds[key] || calls.map(() => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())));
+    let ok = true;
+    for (let i = 0; i < calls.length; i++) {
+      const r = await calls[i](pendingIds[key][i]);
+      if (!r || r.ok !== true) { ok = false; break; }
+    }
+    if (btn) { btn.dataset.saving = ""; btn.innerHTML = label; btn.disabled = false; }
+    if (!ok) {
+      setWsChip("revise", "저장 실패");
+      showToast("저장하지 못했습니다", "네트워크를 확인한 뒤 같은 버튼을 다시 눌러주세요. 입력한 내용은 그대로 남아 있습니다.");
+      return false;
+    }
+    delete pendingIds[key];
+    onSuccess();
+    return true;
+  }
+
+  // ---- 화면 복원 ----
+  const btnStartAnalysis = $("btnStartAnalysis");
+  const btnFixNull = $("btnFixNull");
+  const btnFixOutlier = $("btnFixOutlier");
+  const btnToStep3 = $("btnToStep3");
+  const cleanYieldVal = $("cleanYieldVal");
+  const cleanErrorCount = $("cleanErrorCount");
+  const cleanHint = $("cleanHint");
+  const twistChoices = document.querySelectorAll("#twistChoices .ws-choice");
+  const twistFeedback = $("twistFeedback");
+  const btnToStep4 = $("btnToStep4");
+  const reportForm = $("reportForm");
+  const rootInput = $("inputRootCause");
+  const planInput = $("inputActionPlan");
+
+  function paintNull() {
+    $("rowNull").className = wsState.nullFixed ? "is-fixed" : "is-anomaly";
+    $("cellNullVal").textContent = wsState.nullFixed ? "5.01 V (보간)" : "NULL";
+    $("cellNullStatus").innerHTML = wsState.nullFixed ? '<span class="chip chip--pass">정제 완료</span>' : '<span class="chip chip--revise">결측치</span>';
+    btnFixNull.disabled = wsState.nullFixed;
+    btnFixNull.textContent = wsState.nullFixed ? "처리됨" : "중앙값 5.01V 보간";
+  }
+  function paintOutlier() {
+    $("rowOutlier").className = wsState.outlierFixed ? "is-fixed" : "is-anomaly";
+    $("cellOutlierVal").textContent = wsState.outlierFixed ? "제외됨" : "999.40 V";
+    $("cellOutlierStatus").innerHTML = wsState.outlierFixed ? '<span class="chip chip--pass">정제 완료</span>' : '<span class="chip chip--revise">이상치</span>';
+    btnFixOutlier.disabled = wsState.outlierFixed;
+    btnFixOutlier.textContent = wsState.outlierFixed ? "처리됨" : "전압 스파이크 제거";
+  }
+  function refreshCleaningKPI(silent) {
+    const fixed = (wsState.nullFixed ? 1 : 0) + (wsState.outlierFixed ? 1 : 0);
+    if (cleanErrorCount) cleanErrorCount.textContent = `${2 - fixed}건`;
+    if (cleanYieldVal) cleanYieldVal.textContent = ["84.2%", "90.4%", "96.2%"][fixed];
+    if (btnToStep3) btnToStep3.disabled = fixed < 2;
+    if (cleanHint) cleanHint.textContent = fixed === 2
+      ? "목표 기준 95.0%를 넘어 96.2%에 도달했습니다. 1차 정제를 확정해 주세요."
+      : "결측치와 스파이크 2건을 모두 손보면 수율이 96.2%로 회복됩니다.";
+    if (fixed === 2 && !silent) showToast("1차 정제 완료", "수율이 96.2%로 회복되었습니다. 정제를 확정해 주세요.");
+  }
+  function paintTwist() {
+    twistChoices.forEach((c) => c.classList.toggle("is-selected", c.getAttribute("data-choice") === wsState.twistChoice));
+    const ok = wsState.twistChoice && wsState.twistChoice !== "ignore";
+    if (btnToStep4) btnToStep4.disabled = !ok;
+    if (!twistFeedback) return;
+    if (!wsState.twistChoice) { twistFeedback.textContent = "상향된 97.0% 기준을 넘길 대응 전략을 선택해 보세요."; twistFeedback.style.color = ""; }
+    else if (!ok) { twistFeedback.textContent = "수정 요청 — 96.2%는 상향된 97.0% 기준에 못 미칩니다. 2교대 드리프트 보정안을 검토해 주세요."; twistFeedback.style.color = "var(--revise-dark)"; }
+    else { twistFeedback.textContent = "적합한 대응입니다 — 2교대 센서 영점 보정으로 예상 수율 97.6%를 달성했습니다."; twistFeedback.style.color = "var(--pass-dark)"; }
+  }
+  function fmtDur(ms) { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, "0")}초`; }
+  function paintResult() {
+    const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    const order = wsState.fixOrder.join(" → ") || "-";
+    set("resOrder", order);
+    set("resTwist", wsState.twistFails > 0 ? `재검토 ${wsState.twistFails}회 후 통과` : "첫 선택에 통과");
+    set("resTime", wsState.startedAt && wsState.completedAt ? fmtDur(wsState.completedAt - wsState.startedAt) : "-");
+    set("resReport", wsState.reportFails > 0 ? `보완 ${wsState.reportFails}회 후 상신` : "1회 상신");
+    const over = wsState.startedAt && wsState.completedAt && (wsState.completedAt - wsState.startedAt) > LIMIT_SEC * 1000;
+    set("resSummary", `처리 순서 ${order}. 기준이 97%로 바뀐 뒤 ${wsState.twistFails > 0 ? "기존안을 먼저 냈다가 재검토를 받고 2교대 영점 보정으로 전환했습니다" : "바로 2교대 영점 보정을 선택했습니다"}. ${over ? "제한 시간 20분을 넘겨 완료했습니다." : "제한 시간 안에 완료했습니다."}`);
+  }
+  function restoreUI() {
+    if (wsLogList && wsState.log.length) wsState.log.forEach(([t, text]) => drawLog(t, text));
+    paintNull(); paintOutlier(); refreshCleaningKPI(true); paintTwist();
+    if (rootInput) rootInput.value = wsState.root;
+    if (planInput) planInput.value = wsState.plan;
+    if (wsState.completed) { paintResult(); setWsChip("pass", "승인 완료"); }
+    else if (wsState.started) setWsChip("pending", "이어서 진행");
+    goToWsStep(wsState.step);
+  }
+  restoreUI();
+  if (wsState.started && !wsState.completed) {
+    TR.log(wsState.step, "resume", { result: "info", payload: { max_step: wsState.maxStep } });
+    showToast("이어서 진행합니다", "이전에 하던 단계부터 계속할 수 있습니다.");
+  }
+
+  // Step 1 -> 2 (시도 시작 + 1단계 완료)
   if (btnStartAnalysis) {
     btnStartAnalysis.addEventListener("click", () => {
+      if (wsState.maxStep >= 2) { goToWsStep(2); return; }
       playSoftTick(560);
-      addWsLog("A라인_센서로그.csv 열람 · 결측치·이상치 정제 착수");
-      TR.start().then(() => TR.log(1, "brief_confirm", { complete: 1 })).then(() => TR.log(2, "step_enter"));
-      setWsChip("pending", "정제 진행 중");
-      goToWsStep(2);
-      showToast("데이터 정제 시작", "결측치 1건과 999.4V 스파이크 1건을 처리해 수율을 회복해 보세요.");
+      commit(btnStartAnalysis, "s1", [
+        (id) => TR.start(id),
+        (id) => TR.log(1, "brief_confirm", { complete: 1, eventId: id })
+      ], () => {
+        if (!wsState.started) { wsState.started = true; wsState.startedAt = Date.now(); }
+        addWsLog("A라인_센서로그.csv 열람 · 결측치·이상치 정제 착수");
+        setWsChip("pending", "정제 진행 중");
+        unlockStep(2);
+        showToast("데이터 정제 시작", "결측치 1건과 999.4V 스파이크 1건을 처리해 수율을 회복해 보세요.");
+      });
     });
   }
 
-  // Step 2: Data Cleaning
-  const btnFixNull = document.getElementById("btnFixNull");
-  const btnFixOutlier = document.getElementById("btnFixOutlier");
-  const btnToStep3 = document.getElementById("btnToStep3");
-  const cleanYieldVal = document.getElementById("cleanYieldVal");
-  const cleanErrorCount = document.getElementById("cleanErrorCount");
-  const cleanHint = document.getElementById("cleanHint");
-
-  function refreshCleaningKPI() {
-    const fixed = (wsState.nullFixed ? 1 : 0) + (wsState.outlierFixed ? 1 : 0);
-    if (cleanErrorCount) cleanErrorCount.textContent = `${2 - fixed}건`;
-    if (fixed === 0 && cleanYieldVal) cleanYieldVal.textContent = "84.2%";
-    if (fixed === 1 && cleanYieldVal) cleanYieldVal.textContent = "90.4%";
-    if (fixed === 2) {
-      if (cleanYieldVal) cleanYieldVal.textContent = "96.2%";
-      if (btnToStep3) btnToStep3.disabled = false;
-      if (cleanHint) cleanHint.textContent = "목표 기준 95.0%를 넘어 96.2%에 도달했습니다. 1차 정제를 확정해 주세요.";
-      showToast("1차 정제 완료", "수율이 96.2%로 회복되었습니다. 다음 단계로 넘어가 보세요.");
-    }
-  }
-
+  // Step 2: 정제 (단계 안 행동은 즉시 반영, 기록은 뒤에서)
   if (btnFixNull) {
     btnFixNull.addEventListener("click", () => {
       if (wsState.nullFixed) return;
-      wsState.nullFixed = true;
-      playSoftTick(580);
-      document.getElementById("rowNull").className = "is-fixed";
-      document.getElementById("cellNullVal").textContent = "5.01 V (보간)";
-      document.getElementById("cellNullStatus").innerHTML = '<span class="chip chip--pass">정제 완료</span>';
-      btnFixNull.disabled = true;
-      btnFixNull.textContent = "처리됨";
+      wsState.nullFixed = true; wsState.fixOrder.push("결측치 보간");
+      playSoftTick(580); paintNull();
       addWsLog("LOG-1042 결측치(NULL)를 중앙값 5.01V로 보간");
-      TR.log(2, "fix_null", { payload: { method: "median_impute", order: wsState.outlierFixed ? 2 : 1 } });
+      TR.log(2, "fix_null", { payload: { method: "median_impute", order: wsState.fixOrder.length } });
       refreshCleaningKPI();
     });
   }
-
   if (btnFixOutlier) {
     btnFixOutlier.addEventListener("click", () => {
       if (wsState.outlierFixed) return;
-      wsState.outlierFixed = true;
-      playSoftTick(600);
-      document.getElementById("rowOutlier").className = "is-fixed";
-      document.getElementById("cellOutlierVal").textContent = "제외됨";
-      document.getElementById("cellOutlierStatus").innerHTML = '<span class="chip chip--pass">정제 완료</span>';
-      btnFixOutlier.disabled = true;
-      btnFixOutlier.textContent = "처리됨";
+      wsState.outlierFixed = true; wsState.fixOrder.push("이상치 제거");
+      playSoftTick(600); paintOutlier();
       addWsLog("LOG-1044 전압 스파이크(999.40V) 이상치 제거");
-      TR.log(2, "fix_outlier", { payload: { method: "remove", order: wsState.nullFixed ? 2 : 1 } });
+      TR.log(2, "fix_outlier", { payload: { method: "remove", order: wsState.fixOrder.length } });
       refreshCleaningKPI();
     });
   }
-
   if (btnToStep3) {
     btnToStep3.addEventListener("click", () => {
+      if (wsState.maxStep >= 3) { goToWsStep(3); return; }
       playSoftTick(540);
-      addWsLog("1차 정제 확정(96.2%) · AI 팀장 기준 상향(97.0%) 지시 수신");
-      TR.log(2, "cleaning_confirm", { complete: 2, payload: { yield: 96.2 } }).then(() => TR.log(3, "step_enter"));
-      setWsChip("revise", "기준 상향 대응");
-      goToWsStep(3);
-      showToast("AI 팀장 돌발 메시지", "출하 기준이 97.0%로 올라갔습니다. 2교대 드리프트 대응안을 선택해 주세요.");
+      commit(btnToStep3, "s2", [(id) => TR.log(2, "cleaning_confirm", { complete: 2, eventId: id, payload: { yield: 96.2, order: wsState.fixOrder } })], () => {
+        addWsLog("1차 정제 확정(96.2%) · AI 팀장 기준 상향(97.0%) 지시 수신");
+        setWsChip("revise", "기준 상향 대응");
+        unlockStep(3);
+        showToast("AI 팀장 돌발 메시지", "출하 기준이 97.0%로 올라갔습니다. 2교대 드리프트 대응안을 선택해 주세요.");
+      });
     });
   }
 
-  // Step 3: Twist Choice
-  const twistChoices = document.querySelectorAll("#twistChoices .ws-choice");
-  const twistFeedback = document.getElementById("twistFeedback");
-  const btnToStep4 = document.getElementById("btnToStep4");
-
+  // Step 3: 돌발 대응
   twistChoices.forEach((card) => {
     card.addEventListener("click", () => {
+      if (wsState.maxStep >= 4) return; // 확정 후에는 바꾸지 않음
       const choice = card.getAttribute("data-choice");
+      if (choice === wsState.twistChoice) return;
       wsState.twistChoice = choice;
-      twistChoices.forEach((c) => c.classList.toggle("is-selected", c === card));
-
       if (choice === "ignore") {
-        playSoftTick(360);
-        setWsChip("revise", "수정 요청");
-        if (btnToStep4) btnToStep4.disabled = true;
-        if (twistFeedback) {
-          twistFeedback.textContent = "수정 요청 — 96.2%는 상향된 97.0% 기준에 못 미칩니다. 2교대 드리프트 보정안을 검토해 주세요.";
-          twistFeedback.style.color = "var(--revise-dark)";
-        }
+        wsState.twistFails += 1;
+        playSoftTick(360); setWsChip("revise", "수정 요청");
         addWsLog("Option A 선택 — 97.0% 기준 미달로 AI 팀장 재검토 요청");
-        TR.log(3, "twist_choice", { result: "fail", reason: "below_target_97", payload: { choice: "ignore" } });
+        TR.log(3, "twist_choice", { result: "fail", reason: "below_target_97", payload: { choice } });
       } else {
-        playSoftTick(640);
-        setWsChip("pass", "기준 충족");
-        if (btnToStep4) btnToStep4.disabled = false;
-        if (twistFeedback) {
-          twistFeedback.textContent = "적합한 대응입니다 — 2교대 센서 영점 보정으로 예상 수율 97.6%를 달성했습니다.";
-          twistFeedback.style.color = "var(--pass-dark)";
-        }
+        playSoftTick(640); setWsChip("pass", "기준 충족");
         addWsLog("Option B 선택 — 2교대 영점 보정 적용(예상 수율 97.6%)");
-        TR.log(3, "twist_choice", { payload: { choice: choice, yield: 97.6 } });
+        TR.log(3, "twist_choice", { payload: { choice, yield: 97.6, prior_fails: wsState.twistFails } });
       }
+      paintTwist(); saveState();
     });
   });
-
   if (btnToStep4) {
     btnToStep4.addEventListener("click", () => {
+      if (wsState.maxStep >= 4) { goToWsStep(4); return; }
       playSoftTick(540);
-      addWsLog("결재 보고서 기안 단계 진입");
-      TR.log(3, "twist_confirm", { complete: 3, payload: { choice: wsState.twistChoice } }).then(() => TR.log(4, "step_enter"));
-      setWsChip("pending", "기안 작성 중");
-      goToWsStep(4);
+      commit(btnToStep4, "s3", [(id) => TR.log(3, "twist_confirm", { complete: 3, eventId: id, payload: { choice: wsState.twistChoice, prior_fails: wsState.twistFails } })], () => {
+        addWsLog("결재 보고서 기안 단계 진입");
+        setWsChip("pending", "기안 작성 중");
+        unlockStep(4);
+      });
     });
   }
 
-  // Step 4: Report Submission
-  const reportForm = document.getElementById("reportForm");
+  // Step 4: 보고서 (원문은 이 브라우저에만 저장, 서버에는 글자 수만)
+  [rootInput, planInput].forEach((el) => el && el.addEventListener("input", () => {
+    wsState.root = rootInput.value; wsState.plan = planInput.value; saveState();
+  }));
   if (reportForm) {
     reportForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const rootInput = document.getElementById("inputRootCause");
-      const planInput = document.getElementById("inputActionPlan");
-      const fieldRoot = document.getElementById("fieldRootCause");
-      const fieldPlan = document.getElementById("fieldActionPlan");
-
-      let ok = true;
-      if (!rootInput.value.trim()) {
-        fieldRoot.classList.add("is-error");
-        ok = false;
-      } else {
-        fieldRoot.classList.remove("is-error");
-      }
-
-      if (!planInput.value.trim()) {
-        fieldPlan.classList.add("is-error");
-        ok = false;
-      } else {
-        fieldPlan.classList.remove("is-error");
-      }
-
-      if (!ok) {
-        TR.log(4, "report_submit", { result: "fail", reason: !rootInput.value.trim() && !planInput.value.trim() ? "empty_both" : (!rootInput.value.trim() ? "empty_root_cause" : "empty_action_plan") });
+      if (wsState.completed) { goToWsStep(5); return; }
+      const fieldRoot = $("fieldRootCause");
+      const fieldPlan = $("fieldActionPlan");
+      const r = rootInput.value.trim(); const p = planInput.value.trim();
+      fieldRoot.classList.toggle("is-error", !r);
+      fieldPlan.classList.toggle("is-error", !p);
+      if (!r || !p) {
+        wsState.reportFails += 1; saveState();
+        TR.log(4, "report_submit", { result: "fail", reason: !r && !p ? "empty_both" : (!r ? "empty_root_cause" : "empty_action_plan") });
         playSoftTick(340);
         showToast("입력 확인 필요", "근본 원인 요약과 재발 방지 개선안을 모두 채워주세요.");
         return;
       }
-
-      wsState.completed = true;
-      playSoftTick(680, 0.06);
-      addWsLog("보고서 결재 상신 · AI 팀장 승인 및 IGNIUM 인증서 발급");
-      TR.log(4, "report_submit", { complete: 4, payload: { root_len: rootInput.value.trim().length, plan_len: planInput.value.trim().length } }).then(() => TR.log(5, "result_card_view", { complete: 5 }));
-      setWsChip("pass", "승인 완료");
-      goToWsStep(5);
-      showToast("IGNIUM 인증서 발급", "A전자 품질팀 첫 출근의 전 과정을 완주했습니다.");
+      const submitBtn = reportForm.querySelector('button[type="submit"]');
+      const doneAt = Date.now();
+      commit(submitBtn, "s4", [
+        (id) => TR.log(4, "report_submit", { complete: 4, eventId: id, payload: { root_len: r.length, plan_len: p.length, prior_fails: wsState.reportFails } }),
+        (id) => TR.log(5, "result_card_view", { complete: 5, eventId: id, payload: {
+          fix_order: wsState.fixOrder, twist_fails: wsState.twistFails, report_fails: wsState.reportFails,
+          duration_sec: wsState.startedAt ? Math.round((doneAt - wsState.startedAt) / 1000) : null } })
+      ], () => {
+        wsState.completed = true; wsState.completedAt = doneAt;
+        playSoftTick(680, 0.06);
+        addWsLog("보고서 결재 상신 · AI 팀장 승인 및 IGNIUM 인증서 발급");
+        setWsChip("pass", "승인 완료");
+        paintResult();
+        unlockStep(5);
+        showToast("IGNIUM 인증서 발급", "A전자 품질팀 첫 출근의 전 과정을 완주했습니다.");
+      });
     });
   }
 
-  // Step 5: Reset Workstation
-  const btnResetDemo = document.getElementById("btnResetDemo");
+  // Step 5: 새 시도
+  const btnResetDemo = $("btnResetDemo");
   if (btnResetDemo) {
     btnResetDemo.addEventListener("click", () => {
       playSoftTick(480);
-      wsState.nullFixed = false;
-      wsState.outlierFixed = false;
-      wsState.twistChoice = null;
-      wsState.completed = false;
-      wsState.remainingSeconds = 19 * 60 + 48;
-      TR.log(5, "restart"); TR.newRun();
-
-      document.getElementById("rowNull").className = "is-anomaly";
-      document.getElementById("cellNullVal").textContent = "NULL";
-      document.getElementById("cellNullStatus").innerHTML = '<span class="chip chip--revise">결측치</span>';
-      btnFixNull.disabled = false;
-      btnFixNull.textContent = "중앙값 5.01V 보간";
-
-      document.getElementById("rowOutlier").className = "is-anomaly";
-      document.getElementById("cellOutlierVal").textContent = "999.40 V";
-      document.getElementById("cellOutlierStatus").innerHTML = '<span class="chip chip--revise">이상치</span>';
-      btnFixOutlier.disabled = false;
-      btnFixOutlier.textContent = "전압 스파이크 제거";
-
-      cleanYieldVal.textContent = "84.2%";
-      cleanErrorCount.textContent = "2건";
-      cleanHint.textContent = "결측치와 스파이크 2건을 모두 손보면 수율이 96.2%로 회복됩니다.";
-      btnToStep3.disabled = true;
-
-      twistChoices.forEach((c) => c.classList.remove("is-selected"));
-      twistFeedback.textContent = "상향된 97.0% 기준을 넘길 대응 전략을 선택해 보세요.";
-      twistFeedback.style.color = "";
-      btnToStep4.disabled = true;
-
-      wsLogList.innerHTML = `
+      TR.log(5, "restart", { result: "info" });
+      TR.newRun();
+      wsState = freshState();
+      localStorage.removeItem(STATE_KEY);
+      if (wsLogList) wsLogList.innerHTML = `
         <div class="ws-log-item">
           <span class="ws-log-time">09:02:00</span>
           <span class="ws-log-text">A전자 그룹웨어 출근 · 김성민 팀장 긴급 메일 수신</span>
-        </div>
-      `;
+        </div>`;
+      restoreUI();
       setWsChip("pending", "검토 대기");
-      goToWsStep(1);
-      showToast("시뮬레이션 초기화", "오전 9시 2분 첫 메일부터 다시 체험할 수 있습니다.");
+      showToast("새로 시작", "오전 9시 2분 첫 메일부터 다시 체험할 수 있습니다.");
     });
   }
-
   /* --------------------------------------------------------------------------
      8. Working Principles Accordion (Section 04)
      -------------------------------------------------------------------------- */

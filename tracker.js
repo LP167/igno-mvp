@@ -18,6 +18,7 @@
 
   async function rpc(fn, body, tries = 3) {
     if (!enabled) { console.info("[igno] tracking off", fn, body); return { ok: false, offline: true }; }
+    if (navigator.onLine === false) return { ok: false, offline: true };
     for (let i = 0; i < tries; i++) {
       try {
         const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, {
@@ -42,16 +43,16 @@
       return rpc("igno_log_visit", { p_event_id: uuid(), p_participant_id: pid, p_channel: channel, p_action: "landing_view",
         p_payload: { test: isTest, path: location.pathname } });
     },
-    async start() {
+    async start(eventId) {
       let run = LS.getItem("igno_run");
       if (!run) { run = uuid(); LS.setItem("igno_run", run); }
-      return rpc("igno_start_run", { p_run_id: run, p_event_id: uuid(), p_participant_id: pid, p_channel: channel,
+      return rpc("igno_start_run", { p_run_id: run, p_event_id: eventId || uuid(), p_participant_id: pid, p_channel: channel,
         p_scenario_version: cfg.scenarioVersion || "v1", p_is_test: isTest, p_user_agent: navigator.userAgent });
     },
     log(step, action, opts = {}) {
       const run = LS.getItem("igno_run");
       if (!run) return Promise.resolve({ ok: false, error: "no_run" });
-      return rpc("igno_log_event", { p_event_id: uuid(), p_run_id: run, p_step: step, p_action: action,
+      return rpc("igno_log_event", { p_event_id: opts.eventId || uuid(), p_run_id: run, p_step: step, p_action: action,
         p_result: opts.result || "success", p_reason_code: opts.reason || null, p_payload: opts.payload || {},
         p_complete_step: opts.complete || null });
     },

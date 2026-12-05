@@ -609,14 +609,14 @@
                   type="text"
                   id="inputRootCause"
                   class="ws-input"
-                  value="2교대 센서 결측·999.4V 스파이크 오류와 열팽창에 따른 5.19V 미세 드리프트 복합 발생"
-                  placeholder="결재권자가 한눈에 파악할 근본 원인을 적어주세요"
+                  value=""
+                  placeholder="예: 어떤 데이터 문제와 어떤 공정 요인이 겹쳤는지 한 줄로"
                 />
               </div>
 
               <div class="ws-field" id="fieldActionPlan">
                 <label for="inputActionPlan">재발 방지 및 공정 개선안</label>
-                <textarea id="inputActionPlan" class="ws-textarea">수집 파이프라인에 ±0.3V 이상치 자동 필터를 걸어 스파이크를 차단합니다. 동시에 2교대 투입 전 센서 영점 보정 체크리스트를 정례화해 최종 수율 97.6%를 유지하겠습니다.</textarea>
+                <textarea id="inputActionPlan" class="ws-textarea" placeholder="예: 같은 문제가 다시 생기지 않도록 무엇을, 언제, 누가 바꿀지"></textarea>
               </div>
 
               <div class="ws-footer-bar">
@@ -643,29 +643,32 @@
                 <span class="chip chip--pass">결재 승인</span>
               </div>
 
-              <p class="paper-sheet-body">
-                <strong>홍길동</strong> 지원자가 A전자 가상 품질팀에 출근해
-                결측치 보간, 이상치 제거, 97.0% 상향 기준 돌발 대응과 기안 상신까지
-                전 과정을 직접 수행했음을 실시간 과정 로그로 증명합니다.
+              <p class="paper-sheet-body" id="resSummary">
+                지원자가 A전자 가상 품질팀에서 수행한 과정이 아래에 기록됩니다.
               </p>
 
-              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
                 <div style="border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
-                  <span style="display: block; font-size: 11px; color: var(--stone);">정제 정확도</span>
-                  <strong style="font-family: var(--serif); font-size: 22px;">100%</strong>
+                  <span style="display: block; font-size: 11px; color: var(--stone);">데이터 처리 순서</span>
+                  <strong style="font-size: 15px;" id="resOrder">-</strong>
                 </div>
                 <div style="border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
-                  <span style="display: block; font-size: 11px; color: var(--stone);">최종 수율</span>
-                  <strong style="font-family: var(--serif); font-size: 22px;">97.6%</strong>
+                  <span style="display: block; font-size: 11px; color: var(--stone);">기준 97% 변경 후 대응</span>
+                  <strong style="font-size: 15px;" id="resTwist">-</strong>
                 </div>
                 <div style="border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
-                  <span style="display: block; font-size: 11px; color: var(--stone);">돌발 대응</span>
-                  <strong style="font-family: var(--serif); font-size: 22px;">통과</strong>
+                  <span style="display: block; font-size: 11px; color: var(--stone);">기안 상신</span>
+                  <strong style="font-size: 15px;" id="resReport">-</strong>
+                </div>
+                <div style="border: 1px solid var(--border); border-radius: 6px; padding: 12px;">
+                  <span style="display: block; font-size: 11px; color: var(--stone);">소요 시간 (제한 20분)</span>
+                  <strong style="font-size: 15px;" id="resTime">-</strong>
                 </div>
               </div>
+              <p style="font-size: 11.5px; color: var(--stone); margin: 0;">체험용 결과 카드입니다. 최종 수율 97.6% · 정제 오류 2건 처리.</p>
 
               <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap;">
-                <span style="font-size: 11.5px; color: var(--stone);">발급번호 IGNIUM-2026-Q0142 · 과정 로그 무결성 검증</span>
+                <span style="font-size: 11.5px; color: var(--stone);">IGNIUM 체험판 · 과정 로그 기반</span>
                 <button type="button" class="btn btn-primary btn-sm" id="btnResetDemo">
                   1단계부터 다시 체험하기
                 </button>
