@@ -726,6 +726,20 @@
       showToast("새로 시작", "오전 9시 2분 첫 메일부터 다시 체험할 수 있습니다.");
     });
   }
+  // 체험 섹션 바로가기: #demo 로 들어오면 체험 화면을 즉시 보이게 하고 그 위치로 이동
+  function jumpToDemo(smooth) {
+    const demo = document.getElementById("demo");
+    if (!demo) return;
+    demo.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-visible"));
+    const target = demo.querySelector(".workstation-grid") || demo;
+    target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  }
+  if (location.hash === "#demo" || wsState.started) {
+    if (location.hash === "#demo" || !wsState.completed) setTimeout(() => jumpToDemo(false), 400);
+  }
+  const enterHeroBtn = document.getElementById("enterHeroBtn");
+  if (enterHeroBtn) enterHeroBtn.addEventListener("click", (e) => { e.preventDefault(); jumpToDemo(true); });
+
   /* --------------------------------------------------------------------------
      8. Working Principles Accordion (Section 04)
      -------------------------------------------------------------------------- */
